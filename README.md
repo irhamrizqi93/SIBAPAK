@@ -30,11 +30,13 @@ Isi file `.env`:
 
 ## Penggunaan
 
-```bash
-npm start
-```
+Cara termudah: double-klik **Mulai Concur Automation.bat**. File ini memasang paket saat pertama kali dan membuka halaman aplikasi otomatis.
 
-Buka http://127.0.0.1:3000, lalu:
+Atau dari terminal: `npm start`, lalu buka http://127.0.0.1:3000.
+
+Jendela aplikasi harus tetap terbuka selama dipakai. Menutupnya akan menghentikan aplikasi.
+
+Langkah di aplikasi:
 
 1. Klik **Masuk ke Concur** (sekali, selesaikan login di jendela yang terbuka).
 2. Isi nama laporan, brand, jenis DGA, nama kegiatan, dan bulan kegiatan.
