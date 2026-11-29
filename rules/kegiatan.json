@@ -8,7 +8,6 @@
     "Mission": [],
     "Comm": ["commex", "commex additional"]
   },
-  "_activitiesNote": "brand = nilai yang ditulis di Business Purpose. Vayego memakai 'Vayego' sesuai contoh PDF; nama lengkap tabel ada di aliases. Ubah file ini jika aturan berubah.",
   "activities": [
     { "name": "Vayego Festival", "brand": "Vayego", "brandAliases": ["Anakan Super Vayego"], "group": "Special Field Trip" },
     { "name": "Mini Vayego Festival", "brand": "Vayego", "brandAliases": ["Anakan Super Vayego"], "group": "Field Trip" },

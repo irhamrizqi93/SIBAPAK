@@ -14,7 +14,7 @@ const fmtDate = (iso) => iso.split('-').reverse().join('/');
 async function api(path, options) {
   const res = await fetch(path, options);
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `Request gagal (${res.status})`);
+  if (!res.ok) throw new Error(body.error || `Terjadi kesalahan (${res.status}).`);
   return body;
 }
 
@@ -26,7 +26,7 @@ function refreshButtons() {
 
 function setSession(hasSession, concurUrlSet = true) {
   const pill = $('sessionPill');
-  pill.textContent = !concurUrlSet ? 'CONCUR_URL belum diisi (.env)' : hasSession ? 'Sesi tersimpan' : 'Belum login';
+  pill.textContent = !concurUrlSet ? 'Alamat Concur belum diatur (lihat README)' : hasSession ? 'Sudah masuk' : 'Belum masuk';
   pill.className = `pill ${concurUrlSet && hasSession ? 'ok' : 'warn'}`;
 }
 
@@ -47,6 +47,12 @@ function applyEvent({ event, status, hasSession }) {
   setSession(hasSession);
   refreshButtons();
 }
+
+const FIELD_LABEL = {
+  reportName: 'Nama laporan', brand: 'Brand', dga: 'Jenis DGA', kegiatan: 'Kegiatan', month: 'Bulan',
+  purpose: 'Tujuan', city: 'Kota', amount: 'Nominal', currency: 'Mata uang',
+};
+const STATUS_LABEL = { ok: 'Sesuai', corrected: 'Diperbaiki otomatis', error: 'Perlu diperbaiki' };
 
 /* ---- Langkah 1: Report Name ---- */
 let nameTimer;
@@ -104,7 +110,7 @@ for (const id of ['brand', 'dga', 'kegiatan', 'month']) {
 async function checkPrefix() {
   const r = await api(`/api/prefix?${prefixQuery()}`);
   const { brand, dga, kegiatan, month } = r.prefix;
-  const tail = h('em', {}, '/<Tujuan Transaksi dari Excel>');
+  const tail = h('em', {}, '/<tujuan transaksi dari Excel>');
   $('bpPreview').replaceChildren(r.value ? `${r.value}` : `${[brand, dga, kegiatan, month].map((s) => s || '...').join('/')}`, tail);
   const hint = $('prefixHint');
   const err = r.issues.find((i) => i.level === 'error');
@@ -147,20 +153,22 @@ function renderPreview({ rows, summary, report, prefix }) {
   $('summary').hidden = $('tableWrap').hidden = false;
   $('summary').replaceChildren(
     h('span', { className: 'badge ok' }, `${summary.ok} sesuai`),
-    h('span', { className: 'badge corrected' }, `${summary.corrected} dikoreksi`),
-    h('span', { className: 'badge error' }, `${summary.error} error`),
-    reportErr ? h('span', { className: 'msg error' }, `Report Name: ${reportErr.message}`) : '',
+    h('span', { className: 'badge corrected' }, `${summary.corrected} diperbaiki otomatis`),
+    h('span', { className: 'badge error' }, `${summary.error} perlu diperbaiki`),
+    reportErr ? h('span', { className: 'msg error' }, `Nama laporan: ${reportErr.message}`) : '',
     prefixErr ? h('span', { className: 'msg error' }, `Business Purpose: ${prefixErr.message}`) : '',
   );
   $('rows').replaceChildren(
     ...rows.map((r) => {
       const notes = h('td', {});
-      for (const c of r.changes) notes.append(h('div', { className: 'chg' }, `${c.field}: "${c.from}" -> "${c.to}"`));
+      for (const c of r.changes) {
+        notes.append(h('div', { className: 'chg' }, `${FIELD_LABEL[c.field] ?? c.field}: "${c.from}" diubah menjadi "${c.to}"`));
+      }
       for (const i of r.issues) notes.append(h('div', { className: i.level }, i.message));
       const item = r.item;
       return h('tr', { className: r.status },
         h('td', {}, String(r.row)),
-        h('td', {}, h('span', { className: `badge ${r.status}` }, { ok: 'sesuai', corrected: 'dikoreksi', error: 'error' }[r.status])),
+        h('td', {}, h('span', { className: `badge ${r.status}` }, STATUS_LABEL[r.status])),
         h('td', {}, item ? fmtDate(item.date) : ''),
         h('td', {}, item ? item.businessPurpose : ''),
         h('td', {}, item ? item.city : ''),
@@ -203,8 +211,6 @@ $('loginBtn').addEventListener('click', async () => {
 const init = await api('/api/state');
 setSession(init.hasSession, init.concurUrlSet);
 state.activities = init.options.activities;
-$('kegiatanList').replaceChildren(...state.activities.map((a) => h('option', { value: a.name })));
-$('dga').append(...init.options.dga.map((d) => h('option', { value: d }, d)));
 $('month').replaceChildren(...init.options.months.map((m) => h('option', { value: m }, m)));
 $('month').value = init.options.months[new Date().getMonth()];
 checkPrefix();

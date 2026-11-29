@@ -8,7 +8,7 @@ const HOME_TIMEOUT_MS = 30_000;
 
 export class SessionExpiredError extends Error {
   constructor() {
-    super('Sesi Concur tidak valid atau kedaluwarsa. Klik "Login SSO" lalu ulangi.');
+    super('Anda belum masuk atau sesi sudah habis. Klik "Masuk ke Concur", lalu coba lagi.');
     this.name = 'SessionExpiredError';
   }
 }

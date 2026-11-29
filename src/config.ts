@@ -27,7 +27,7 @@ export const config = {
 
 export function requireConcurUrl(): string {
   if (!config.concurUrl) {
-    throw new Error('CONCUR_URL belum diisi. Salin .env.example menjadi .env lalu isi CONCUR_URL.');
+    throw new Error('Alamat Concur belum diatur. Salin .env.example menjadi .env, lalu isi CONCUR_URL.');
   }
   return config.concurUrl;
 }

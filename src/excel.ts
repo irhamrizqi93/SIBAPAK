@@ -52,7 +52,7 @@ export async function readEntries(buffer: Buffer): Promise<RawRow[]> {
   const missing = (['date', 'purpose', 'city', 'amount'] as Field[]).filter((f) => ![...colToField.values()].includes(f));
   if (missing.length) {
     const titles = missing.map((f) => TEMPLATE_COLUMNS.find((c) => c.field === f)!.title).join(', ');
-    throw new Error(`Kolom wajib tidak ditemukan di baris 1: ${titles}. Gunakan template dari tombol Download.`);
+    throw new Error(`Kolom wajib tidak ditemukan di baris 1: ${titles}. Gunakan template dari tombol "Unduh template Excel".`);
   }
 
   const rows: RawRow[] = [];

@@ -6,7 +6,7 @@ const STEP_TIMEOUT = 20_000;
 
 export class SubmitGuardError extends Error {
   constructor(label: string) {
-    super(`Dihentikan: aksi "${label}" terdeteksi sebagai Submit. Tool ini tidak pernah men-submit report.`);
+    super(`Dihentikan: tombol "${label}" akan mengirim laporan. Aplikasi ini tidak pernah mengirim laporan.`);
     this.name = 'SubmitGuardError';
   }
 }
@@ -31,7 +31,7 @@ async function inAnyFrame(page: Page, build: (c: Ctx) => Locator, timeout = STEP
       const loc = build(c);
       if (await loc.isVisible().catch(() => false)) return loc;
     }
-    if (Date.now() > deadline) throw new Error('Elemen tidak ditemukan di halaman maupun iframe.');
+    if (Date.now() > deadline) throw new Error('Bagian halaman Concur yang dicari tidak ditemukan. Tampilan Concur mungkin berubah.');
     await page.waitForTimeout(250);
   }
 }

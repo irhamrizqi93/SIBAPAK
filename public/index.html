@@ -10,47 +10,48 @@
   <header>
     <div>
       <h1>Concur Automation</h1>
-      <p class="muted">Kegiatan / Trade Fairs &amp; Exhibition. Berhenti di Draft, tidak pernah Submit.</p>
+      <p class="muted">Isi laporan Kegiatan di Concur dari file Excel. Hasilnya berhenti sebagai draf, tidak pernah dikirim otomatis.</p>
     </div>
     <div class="session">
-      <span id="sessionPill" class="pill">Memeriksa sesi...</span>
-      <button id="loginBtn" class="secondary">Login SSO</button>
+      <span id="sessionPill" class="pill">Memeriksa...</span>
+      <button id="loginBtn" class="secondary">Masuk ke Concur</button>
     </div>
   </header>
 
   <main>
     <section class="card">
-      <h2><span class="num">1</span> Report Name dan Business Purpose</h2>
-      <label class="field">Report Name
+      <h2><span class="num">1</span> Nama laporan dan tujuan</h2>
+      <label class="field">Nama laporan (Report Name)
         <input id="reportName" type="text" placeholder="FA/CJ/Semarang/November 2026" autocomplete="off" />
       </label>
       <div id="reportHint" class="hint"></div>
 
       <div class="bp">
         <label class="field">Brand
-          <input id="brand" type="text" placeholder="otomatis dari kegiatan" autocomplete="off" />
+          <input id="brand" type="text" placeholder="Terisi otomatis dari kegiatan" autocomplete="off" />
         </label>
         <label class="field">Jenis DGA
-          <select id="dga"><option value="">Pilih...</option></select>
+          <input id="dga" type="text" placeholder="Reg, Mission, atau Comm" autocomplete="off" />
         </label>
-        <label class="field">Nama Kegiatan
-          <input id="kegiatan" type="text" list="kegiatanList" placeholder="mis. Vayego Festival" autocomplete="off" />
-          <datalist id="kegiatanList"></datalist>
+        <label class="field">Nama kegiatan
+          <input id="kegiatan" type="text" placeholder="Contoh: Vayego Festival" autocomplete="off" />
         </label>
-        <label class="field">Actual Month
+        <label class="field">Bulan kegiatan (Actual Month)
           <select id="month"></select>
         </label>
       </div>
+      <div class="field-label">Hasil di kolom Business Purpose Concur:</div>
       <div id="bpPreview" class="bp-preview"></div>
       <div id="prefixHint" class="hint"></div>
     </section>
 
     <section class="card">
-      <h2><span class="num">2</span> Excel per item</h2>
+      <h2><span class="num">2</span> File Excel</h2>
+      <p class="muted">Satu baris = satu pengeluaran. Tujuan transaksi diambil dari Excel.</p>
       <div class="row">
-        <a href="/api/template" class="btn secondary">Download template</a>
+        <a href="/api/template" class="btn secondary">Unduh template Excel</a>
         <input id="file" type="file" accept=".xlsx" />
-        <button id="checkBtn" disabled>Periksa</button>
+        <button id="checkBtn" disabled>Cek file</button>
       </div>
       <div id="previewError" class="msg error" hidden></div>
       <div id="summary" class="summary" hidden></div>
@@ -63,16 +64,16 @@
     </section>
 
     <section class="card">
-      <h2><span class="num">3</span> Jalankan</h2>
+      <h2><span class="num">3</span> Isi Concur</h2>
       <div class="row">
-        <label><input id="showBrowser" type="checkbox" /> Tampilkan browser</label>
-        <label><input id="dryRun" type="checkbox" /> Dry run (isi item pertama, tidak disimpan)</label>
-        <button id="runBtn" disabled>Jalankan</button>
+        <label><input id="showBrowser" type="checkbox" /> Tampilkan layar Concur saat berjalan</label>
+        <label><input id="dryRun" type="checkbox" /> Coba dulu: isi 1 pengeluaran saja, tidak disimpan</label>
+        <button id="runBtn" disabled>Mulai isi Concur</button>
       </div>
       <progress id="bar" value="0" max="1" hidden></progress>
       <pre id="log" class="log" aria-live="polite"></pre>
       <details>
-        <summary>Dokumen pendukung (upload manual di Concur sebelum Submit)</summary>
+        <summary>Dokumen yang harus diunggah sendiri di Concur sebelum laporan dikirim</summary>
         <ul id="docs"></ul>
       </details>
     </section>

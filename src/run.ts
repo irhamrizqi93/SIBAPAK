@@ -49,11 +49,11 @@ function begin(status: 'login' | 'running'): void {
 
 export function startLogin(): void {
   begin('login');
-  emit('info', 'Browser terbuka. Selesaikan login SSO sampai halaman home Concur muncul (maks. 5 menit).');
+  emit('info', 'Jendela Concur terbuka. Masuk seperti biasa sampai halaman utama Concur muncul (maksimal 5 menit).');
   login()
     .then(() => {
       state.status = 'done';
-      emit('done', 'Login berhasil. Sesi tersimpan.');
+      emit('done', 'Berhasil masuk ke Concur.');
     })
     .catch((err: unknown) => {
       state.status = 'error';
@@ -84,30 +84,30 @@ async function run({ reportName, items, headless, dryRun }: RunOptions): Promise
     page = s.page;
     closeSession = s.close;
 
-    emit('info', `Membuat report ${reportName}`);
+    emit('info', `Membuat laporan ${reportName}`);
     await createReport(page, reportName);
     await openManualExpense(page);
 
     for (const [i, item] of items.entries()) {
-      emit('info', `Item ${i + 1}/${total}: ${item.businessPurpose}`);
+      emit('info', `Pengeluaran ${i + 1} dari ${total}: ${item.businessPurpose}`);
       await fillExpense(page, item);
       if (dryRun) {
         const shot = await screenshot(page, 'dry-run');
         state.status = 'done';
-        emit('done', `Dry run: form item pertama terisi, tidak disimpan. Screenshot: ${shot}`);
+        emit('done', `Percobaan selesai: pengeluaran pertama terisi tetapi tidak disimpan. Foto layar: ${shot}`);
         return;
       }
       await saveExpense(page, i < total - 1);
       saved++;
-      emit('progress', `Item ${i + 1}/${total} tersimpan`, { done: saved, total });
+      emit('progress', `Pengeluaran ${i + 1} dari ${total} tersimpan`, { done: saved, total });
     }
     state.status = 'done';
-    emit('done', `Selesai. ${saved} item masuk ke report "${reportName}" (status Not Submitted). Buka Concur untuk review, upload dokumen pendukung, lalu Submit manual.`);
+    emit('done', `Selesai. ${saved} pengeluaran masuk ke laporan "${reportName}" sebagai draf (belum dikirim). Buka Concur untuk memeriksa, unggah dokumen pendukung, lalu kirim (Submit) sendiri.`);
   } catch (err) {
     state.status = 'error';
     const shot = page ? await screenshot(page, 'error') : '';
     const msg = err instanceof Error ? err.message.split('\n')[0] : String(err);
-    emit('error', `${msg}${saved ? ` (${saved}/${total} item sudah tersimpan di report)` : ''}${shot ? ` Screenshot: ${shot}` : ''}`);
+    emit('error', `Proses berhenti: ${msg}${saved ? ` (${saved} dari ${total} pengeluaran sudah tersimpan di laporan)` : ''}${shot ? ` Foto layar: ${shot}` : ''}`);
   } finally {
     await closeSession?.();
   }

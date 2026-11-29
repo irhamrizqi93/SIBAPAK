@@ -208,7 +208,7 @@ export function checkPrefix(input: Partial<Record<keyof Prefix, unknown>>, rules
         break;
       }
     }
-    if (!activity) warn('kegiatan', `"${kegiatanIn}" tidak ada di tabel kegiatan; brand tidak bisa diisi otomatis.`);
+    if (!activity) warn('kegiatan', `"${kegiatanIn}" tidak ada di daftar kegiatan; brand tidak terisi otomatis, isi sendiri.`);
   }
 
   // Brand (1 brand per kegiatan)
@@ -218,16 +218,17 @@ export function checkPrefix(input: Partial<Record<keyof Prefix, unknown>>, rules
   if (refBrand) {
     const matches = (b: string) => key(b) === key(refBrand) || (activity?.brandAliases ?? []).some((x) => key(x) === key(b));
     if (!brandIn || matches(brandIn)) brand = set('brand', brandIn, refBrand);
-    else warn('brand', `Brand "${brandIn}" berbeda dari acuan tabel untuk ${activity!.name} ("${refBrand}"). Nilai Anda dipakai.`);
-  } else if (!brandIn) err('brand', 'Brand wajib diisi (tidak bisa diturunkan dari kegiatan).');
+    else warn('brand', `Brand "${brandIn}" berbeda dari acuan untuk ${activity!.name} ("${refBrand}"). Isian Anda yang dipakai.`);
+  } else if (!brandIn) err('brand', 'Brand wajib diisi (kegiatan ini tidak punya brand acuan).');
   else brand = set('brand', brandIn, titleCaseIfUniform(brandIn));
 
   // Jenis DGA
   const dgaIn = str(input.dga);
   let dga = dgaIn;
   const dgaHit = Object.entries(rules.dga).find(([canon, aliases]) => [canon, ...aliases].some((n) => key(n) === key(dgaIn)));
-  if (!dgaIn) err('dga', `Jenis DGA wajib dipilih (${Object.keys(rules.dga).join(', ')}).`);
-  else if (!dgaHit) err('dga', `Jenis DGA "${dgaIn}" tidak valid. Pilih: ${Object.keys(rules.dga).join(', ')}.`);
+  const dgaList = Object.keys(rules.dga).join(', ');
+  if (!dgaIn) err('dga', `Jenis DGA wajib diisi (${dgaList}).`);
+  else if (!dgaHit) err('dga', `Jenis DGA "${dgaIn}" tidak dikenal. Isi salah satu: ${dgaList}.`);
   else dga = set('dga', dgaIn, dgaHit[0]);
 
   // Actual month
@@ -267,7 +268,7 @@ function validateRow(r: RawRow, rules: Rules, prefix: string, now: Date): RowRes
   else {
     const diffDays = Math.floor((now.getTime() - Date.parse(date)) / 86_400_000);
     if (diffDays < 0) warn('date', 'Tanggal nota di masa depan.');
-    else if (diffDays > rules.maxSubmitDays) warn('date', `Nota lebih dari ${rules.maxSubmitDays} hari lalu; settlement maksimal ${rules.maxSubmitDays} hari setelah kegiatan.`);
+    else if (diffDays > rules.maxSubmitDays) warn('date', `Nota sudah lebih dari ${rules.maxSubmitDays} hari. Laporan kegiatan harus dikirim maksimal ${rules.maxSubmitDays} hari setelah kegiatan.`);
   }
 
   // Tujuan transaksi; "/" memisahkan segmen Business Purpose sehingga tidak boleh ada di dalamnya

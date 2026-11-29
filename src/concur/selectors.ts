@@ -1,12 +1,6 @@
 /**
- * SEMUA locator Concur ada di sini. Kalau UI Concur berubah, cukup ubah file ini.
- *
- * Locator disusun dari screenshot di Document/UIUX Concur Init dan memakai
- * role/label/teks (bukan CSS rapuh). Verifikasi terhadap UI nyata dengan
- * `npm run explore` (lihat README bagian "Verifikasi selector").
- *
- * Setiap builder menerima Page atau Frame, karena dialog klasik Concur
- * (mis. Travel Allowances) bisa berada di dalam iframe.
+ * Semua locator Concur ada di sini. Ubah file ini jika tampilan Concur berubah.
+ * Setiap builder menerima Page atau Frame (dialog klasik bisa berada di iframe).
  */
 import type { Frame, Locator, Page } from 'playwright-core';
 

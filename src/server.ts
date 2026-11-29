@@ -16,7 +16,7 @@ app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_re
 const allowedOrigins = new Set([`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`]);
 app.addHook('onRequest', async (req, reply) => {
   const origin = req.headers.origin;
-  if (origin && !allowedOrigins.has(origin)) return reply.code(403).send({ error: 'Origin tidak diizinkan.' });
+  if (origin && !allowedOrigins.has(origin)) return reply.code(403).send({ error: 'Permintaan ditolak.' });
 });
 
 let lastPreview: { id: string; reportName: string; items: Item[] } | null = null;
@@ -28,7 +28,6 @@ app.get('/api/state', async () => ({
   supportingDocs: rules.supportingDocs,
   options: {
     activities: rules.activities.map((a) => ({ name: a.name, brand: a.brand })),
-    dga: Object.keys(rules.dga),
     months: MONTH_LABEL,
   },
 }));
@@ -53,7 +52,7 @@ app.post<{ Querystring: PrefixQuery & { reportName?: string }; Body: Buffer }>('
   try {
     rows = await readEntries(req.body);
   } catch (err) {
-    return reply.code(400).send({ error: err instanceof Error ? err.message : 'File Excel tidak bisa dibaca.' });
+    return reply.code(400).send({ error: err instanceof Error ? err.message : 'File Excel tidak bisa dibaca. Pastikan formatnya .xlsx.' });
   }
   const results = validateRows(rows, rules, prefix.value);
   const summary = summarize(results);
@@ -65,14 +64,14 @@ app.post<{ Querystring: PrefixQuery & { reportName?: string }; Body: Buffer }>('
 
 app.post<{ Body: { id?: string; showBrowser?: boolean; dryRun?: boolean } }>('/api/run', async (req, reply) => {
   const { id, showBrowser, dryRun } = req.body ?? {};
-  if (!lastPreview || lastPreview.id !== id) return reply.code(409).send({ error: 'Preview kedaluwarsa. Periksa Excel lagi.' });
+  if (!lastPreview || lastPreview.id !== id) return reply.code(409).send({ error: 'Hasil cek sudah tidak berlaku. Klik "Cek file" lagi.' });
   if (isBusy()) return reply.code(409).send({ error: 'Masih ada proses yang berjalan.' });
   startRun({ reportName: lastPreview.reportName, items: lastPreview.items, headless: !(showBrowser || config.showBrowser), dryRun: Boolean(dryRun) });
   return { started: true };
 });
 
 app.post('/api/login', async (_req, reply) => {
-  if (!config.concurUrl) return reply.code(400).send({ error: 'CONCUR_URL belum diisi di .env.' });
+  if (!config.concurUrl) return reply.code(400).send({ error: 'Alamat Concur belum diatur. Lihat bagian Konfigurasi di README.' });
   if (isBusy()) return reply.code(409).send({ error: 'Masih ada proses yang berjalan.' });
   startLogin();
   return { started: true };
@@ -90,4 +89,4 @@ await app.register(fastifyStatic, { root: config.publicDir });
 
 await app.listen({ port: config.port, host: '127.0.0.1' });
 console.log(`Concur Automation siap: http://127.0.0.1:${config.port}`);
-if (!config.concurUrl) console.log('Peringatan: CONCUR_URL belum diisi di .env (wajib untuk Login dan Run).');
+if (!config.concurUrl) console.log('Peringatan: alamat Concur (CONCUR_URL) belum diisi di file .env.');
