@@ -21,6 +21,7 @@ export const config = {
   showBrowser: process.env.SHOW_BROWSER === 'true',
   dataDir,
   authFile: path.join(dataDir, 'auth.json'),
+  profileDir: path.join(dataDir, 'edge-profile'),
   screenDir: path.join(dataDir, 'screens'),
   exploreDir: path.join(dataDir, 'explore'),
   rulesFile: path.join(ROOT, 'rules', 'kegiatan.json'),
@@ -33,3 +34,4 @@ export function requireConcurUrl(): string {
   }
   return config.concurUrl;
 }
+

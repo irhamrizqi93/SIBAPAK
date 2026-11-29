@@ -27,6 +27,7 @@ beforeEach(() => {
     username: 'user@example.com',
     showBrowser: false,
     authFile: path.join(tmp, 'auth.json'),
+    profileDir: path.join(tmp, 'profile'),
     screenDir: path.join(tmp, 'screens'),
   });
 });

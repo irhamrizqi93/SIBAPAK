@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium, type Browser, type BrowserContext, type LaunchOptions, type Locator, type Page } from 'playwright-core';
+import { chromium, type BrowserContext, type LaunchOptions, type Locator, type Page } from 'playwright-core';
 import { config, requireConcurUrl } from '../config';
 import { S } from './selectors';
 
@@ -42,17 +42,19 @@ const visible = (l: Locator): Promise<boolean> => l.isVisible().catch(() => fals
 /**
  * Login ke Concur lewat Azure SSO dengan kata sandi + 2FA, tanpa jendela (headless).
  * Setiap putaran mengenali halaman yang sedang tampil lalu mengisinya, sampai home Concur muncul.
- * Yang disimpan hanya cookie sesi (storageState) di .data/ (gitignored), bukan password.
+ * Memakai profil Edge khusus di .data/ (gitignored), tanpa menyimpan password.
  */
 export async function login(io: LoginIO): Promise<void> {
   const url = requireConcurUrl();
   if (!config.username) throw new LoginError('Isi CONCUR_USERNAME (email Bayer Anda) di file .env, lalu coba lagi.');
   if (!io.password) throw new LoginError('Kata sandi belum diisi.');
 
-  const browser = await chromium.launch(launchOptions(!config.showBrowser));
+  const context = await chromium.launchPersistentContext(config.profileDir, {
+    ...launchOptions(!config.showBrowser),
+    viewport: { width: 1280, height: 900 },
+  });
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    const page = await context.newPage();
+    const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(url, { waitUntil: 'domcontentloaded' });
 
     const deadline = Date.now() + LOGIN_TIMEOUT_MS;
@@ -82,7 +84,11 @@ export async function login(io: LoginIO): Promise<void> {
             await page.waitForTimeout(1_500);
             continue;
           }
-          throw new LoginError(`Microsoft menolak login${text ? `: ${text}` : '.'} Periksa email dan kata sandi, lalu coba lagi.`);
+          const shot = await saveFailShot(page, 'login-error');
+          const where = new URL(page.url()).hostname;
+          throw new LoginError(
+            `Microsoft menolak login di ${where}${text ? `: "${text}"` : ''}. Foto layar: ${shot}`,
+          );
         }
 
         if (await visible(S.msPassword(page))) {
@@ -128,13 +134,19 @@ export async function login(io: LoginIO): Promise<void> {
       await page.waitForTimeout(700);
     }
 
-    const shot = path.join(config.screenDir, 'login-timeout.png');
-    fs.mkdirSync(config.screenDir, { recursive: true });
-    await page.screenshot({ path: shot }).catch(() => {});
+    const shot = await saveFailShot(page, 'login-timeout');
     throw new LoginError(`Login belum selesai dalam 5 menit. Foto layar terakhir: ${shot}`);
   } finally {
-    await browser.close().catch(() => {});
+    await context.close().catch(() => {});
   }
+}
+
+/** Simpan foto layar saat login gagal, untuk diagnosa. Tidak berisi kata sandi. */
+async function saveFailShot(page: Page, name: string): Promise<string> {
+  fs.mkdirSync(config.screenDir, { recursive: true });
+  const file = path.join(config.screenDir, `${new Date().toISOString().replace(/[:.]/g, '-')}-${name}.png`);
+  await page.screenshot({ path: file, fullPage: true }).catch(() => {});
+  return file;
 }
 
 /** Halaman Sign In Concur: isi username, lalu pilih "Azure SSO". */
@@ -154,7 +166,6 @@ async function concurStep(page: Page): Promise<void> {
 }
 
 export interface OpenSession {
-  browser: Browser;
   context: BrowserContext;
   page: Page;
   close: () => Promise<void>;
@@ -165,20 +176,23 @@ export async function openSession(headless: boolean): Promise<OpenSession> {
   const url = requireConcurUrl();
   if (!hasSession()) throw new SessionExpiredError();
 
-  const browser = await chromium.launch(launchOptions(headless));
-  const close = () => browser.close().catch(() => {});
+  const context = await chromium.launchPersistentContext(config.profileDir, {
+    ...launchOptions(headless),
+    viewport: { width: 1440, height: 900 },
+  });
+  const close = () => context.close().catch(() => {});
   try {
-    const context = await browser.newContext({ storageState: config.authFile, viewport: { width: 1440, height: 900 } });
-    const page = await context.newPage();
+    const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(url);
     try {
       await S.homeExpenseReports(page).waitFor({ timeout: HOME_TIMEOUT_MS });
     } catch {
       throw new SessionExpiredError();
     }
-    return { browser, context, page, close };
+    return { context, page, close };
   } catch (err) {
     await close();
     throw err;
   }
 }
+
