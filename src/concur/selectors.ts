@@ -25,12 +25,12 @@ export const S = {
 
   // Home: kartu "Expense Reports (n)" (screenshot 1)
   homeExpenseReports: (c: Ctx): Locator => c.getByText(/Expense Reports/i).first(),
-  createReportButton: (c: Ctx): Locator =>
-    c.getByRole('button', { name: /create report/i }).or(c.getByLabel(/create report/i)).or(c.getByTitle(/create report/i)).first(),
+  // Tombol "Create Expense Report" di toolbar halaman /nui/expense
+  createReportButton: (c: Ctx): Locator => c.getByRole('button', { name: /^Create Expense Report$/ }).first(),
 
   // Dialog "Create Expense Report" (screenshot 2)
   reportNameInput: (c: Ctx): Locator => c.getByLabel(/^Report Name/i).first(),
-  reportNext: (c: Ctx): Locator => c.getByRole('button', { name: /^Next$/ }).first(),
+  reportNext: (c: Ctx): Locator => c.getByRole('button', { name: /^Next/ }).first(),
 
   // Dialog "Travel Allowances For Report" (screenshot 3) -> Cancel
   itineraryTitle: (c: Ctx): Locator => c.getByText(/Travel Allowances For Report/i).first(),
@@ -38,13 +38,15 @@ export const S = {
 
   // Halaman report kosong (screenshot 4)
   reportHeader: (c: Ctx, name: string): Locator => c.getByText(name, { exact: false }).first(),
+  // Concur saat ini: tombol "Add Expense" membuka menu, lalu menuitem "Manually Create Expense".
+  addExpenseButton: (c: Ctx): Locator => c.getByRole('button', { name: /^Add Expense$/ }).first(),
   manuallyCreateExpense: (c: Ctx): Locator =>
-    c.getByRole('button', { name: /manually create expense/i }).or(c.getByText(/^Manually Create Expense$/)).first(),
+    c.getByRole('menuitem', { name: /manually create expense/i }).or(c.getByRole('tab', { name: /manually create expense/i })).first(),
 
   // Panel "Add Expense to Report" (screenshot 5) dan dropdown Expense Type (screenshot 7)
   expenseTypeSearch: (c: Ctx): Locator =>
     c.getByPlaceholder(/search for an expense type/i).or(c.getByPlaceholder(/^search$/i)).first(),
-  expenseTypeOption: (c: Ctx, label: string): Locator => c.getByText(label, { exact: true }).first(),
+  expenseTypeOption: (c: Ctx, label: string): Locator => c.getByRole('option', { name: label, exact: true }).first(),
 
   // Form "New Expense" (screenshot 6)
   expenseTypeField: (c: Ctx): Locator => c.getByLabel(/^Expense Type/i).first(),
@@ -60,8 +62,7 @@ export const S = {
     c.getByRole('option', { name: new RegExp(`\\(${escapeRe(code)}\\)`, 'i') }).first(),
   saveExpense: (c: Ctx): Locator => c.getByRole('button', { name: /^Save Expense$/ }).first(),
   // Caret di sebelah "Save Expense" membuka menu "Save and Add Another"
-  saveMenuToggle: (c: Ctx): Locator =>
-    c.locator('button:has-text("Save Expense") + button, [aria-label*="save" i][aria-haspopup]').first(),
+  saveMenuToggle: (c: Ctx): Locator => c.getByRole('button', { name: /more save options/i }).first(),
   saveAndAddAnother: (c: Ctx): Locator =>
     c.getByRole('menuitem', { name: /Save and Add Another/i }).or(c.getByText(/^Save and Add Another$/)).first(),
 };

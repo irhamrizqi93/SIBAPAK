@@ -41,6 +41,11 @@ const concurDate = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 
 const numberText = (n: number): string => n.toFixed(2);
 
 export async function createReport(page: Page, reportName: string): Promise<void> {
+  // Di Concur, tombol buat laporan ada di halaman /nui/expense (bukan di home).
+  const at = new URL(page.url());
+  if (at.hostname.endsWith('concursolutions.com') && !at.pathname.startsWith('/nui/expense')) {
+    await page.goto(new URL('/nui/expense', page.url()).href);
+  }
   await click(S.createReportButton(page));
   const nameInput = S.reportNameInput(page);
   await nameInput.waitFor({ state: 'visible', timeout: STEP_TIMEOUT });
@@ -58,6 +63,7 @@ export async function createReport(page: Page, reportName: string): Promise<void
 }
 
 export async function openManualExpense(page: Page): Promise<void> {
+  await click(S.addExpenseButton(page));
   await click(S.manuallyCreateExpense(page));
 }
 
@@ -69,10 +75,18 @@ async function pickExpenseType(page: Page, label: string): Promise<void> {
   await S.transactionDate(page).waitFor({ state: 'visible', timeout: STEP_TIMEOUT });
 }
 
-/** Combobox bertipe-ahead (City, Currency): ketik lalu pilih opsi pertama yang cocok. */
-async function pickFromCombobox(field: Locator, text: string, option: Locator): Promise<void> {
+/** Teks yang sedang tampil di combobox (input atau elemen biasa). */
+async function currentText(field: Locator): Promise<string> {
+  return (await field.inputValue().catch(() => '')) || (await field.innerText().catch(() => ''));
+}
+
+/** Combobox bertipe-ahead (City, Currency): ketik lalu pilih opsi yang cocok. Kalau sudah sesuai, tidak diubah. */
+async function pickFromCombobox(page: Page, field: Locator, text: string, option: Locator): Promise<void> {
+  if ((await currentText(field)).toLowerCase().includes(text.toLowerCase())) return;
   await field.click();
-  await field.fill(text);
+  const isInput = await field.evaluate((el) => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA').catch(() => false);
+  if (isInput) await field.fill(text);
+  else await page.keyboard.type(text); // combobox berupa elemen biasa: ketik langsung
   await click(option);
 }
 
@@ -82,11 +96,10 @@ export async function fillExpense(page: Page, item: Item): Promise<void> {
   await S.transactionDate(page).fill(concurDate(item.date));
   await S.businessPurpose(page).fill(item.businessPurpose);
   if (item.vendor) await S.vendorName(page).fill(item.vendor);
-  await pickFromCombobox(S.cityOfPurchase(page), item.city, S.cityOption(page, item.city));
+  await pickFromCombobox(page, S.cityOfPurchase(page), item.city, S.cityOption(page, item.city));
   await S.amount(page).fill(numberText(item.amount));
-  const currentCurrency = (await S.currency(page).inputValue().catch(() => '')) || (await S.currency(page).innerText().catch(() => ''));
-  if (!currentCurrency.includes(`(${item.currency})`)) {
-    await pickFromCombobox(S.currency(page), item.currency, S.currencyOption(page, item.currency));
+  if (!(await currentText(S.currency(page))).includes(`(${item.currency})`)) {
+    await pickFromCombobox(page, S.currency(page), item.currency, S.currencyOption(page, item.currency));
   }
 }
 

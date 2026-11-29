@@ -187,6 +187,10 @@ export async function openSession(headless: boolean): Promise<OpenSession> {
   });
   const close = () => context.close().catch(() => {});
   try {
+    // Cookie sesi (tanpa tanggal kedaluwarsa) tidak ikut tersimpan di profil saat browser ditutup,
+    // jadi dipulihkan dari hasil login terakhir.
+    const saved = JSON.parse(fs.readFileSync(config.authFile, 'utf8')) as { cookies?: Parameters<BrowserContext['addCookies']>[0] };
+    if (saved.cookies?.length) await context.addCookies(saved.cookies);
     const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(url);
     try {

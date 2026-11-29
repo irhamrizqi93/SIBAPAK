@@ -9,7 +9,7 @@ let reportName = '';
 const html = (s) => (app.innerHTML = s);
 
 function home() {
-  html(`<h2>Expense Reports (1)</h2><button aria-label="Create Report" id="create">+</button>`);
+  html(`<h2>Expense Reports (1)</h2><button id="create">Create Expense Report</button>`);
   create.onclick = createDialog;
 }
 function createDialog() {
@@ -26,17 +26,19 @@ function itinerary() {
 window.addEventListener('message', (e) => e.data === 'closeItinerary' && reportPage());
 function reportPage() {
   html(`<h1>${reportName} IDR 0.00</h1><button disabled>Submit Report</button>
-    <button id="manual">Manually Create Expense</button>`);
+    <button id="add">Add Expense</button>
+    <div id="addMenu" role="menu" hidden><div role="menuitem" id="manual">Manually Create Expense</div></div>`);
+  add.onclick = () => (addMenu.hidden = false);
   manual.onclick = () => expenseForm(true);
 }
 const TYPE = 'Trade Fairs & Exhibition / Entry Fees / Material';
 function expenseForm() {
   html(`<h2>New Expense</h2>
-    <button id="save">Save Expense</button><button id="caret" aria-haspopup="true">v</button>
+    <button id="save">Save Expense</button><button id="caret" aria-label="More Save Options" aria-haspopup="true">v</button>
     <div id="menu" hidden><div role="menuitem" id="addAnother">Save and Add Another</div></div>
     <div id="typeBox"><input placeholder="Search for an expense type" id="search" /><div id="opts"></div></div>
     <div id="fields"></div>`);
-  search.oninput = () => (opts.innerHTML = search.value ? `<div class="o">${TYPE}</div>` : '');
+  search.oninput = () => (opts.innerHTML = search.value ? `<div role="option" class="o">${TYPE}</div>` : '');
   opts.onclick = (e) => e.target.className === 'o' && showFields();
   caret.onclick = () => (menu.hidden = false);
   addAnother.onclick = () => { collect(); menu.hidden = true; expenseForm(); };
