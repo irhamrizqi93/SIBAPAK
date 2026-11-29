@@ -5,8 +5,9 @@ alwaysApply: true
 
 # Concur Automation
 
-- Baca `AGENTS.md` di root untuk peta file dan perintah.
+- Baca `AGENTS.md` di root untuk peta file dan perintah (termasuk **DoD run Concur**).
 - Jangan pernah mengklik Submit. Semua klik lewat `click()` di `src/concur/flow.ts`.
 - Selector Concur hanya di `src/concur/selectors.ts`.
 - Kredensial hanya di `.env`. Jangan dicetak ke log atau pesan UI.
-- Diskusi pengembangan masuk ke `Document/session/` (gitignored), bukan README.
+- Diskusi pengembangan masuk ke `Document/session/` (gitignored), bukan README. **Agent wajib update** `Document/session/` + `progress.md` setelah sesi Concur asli / perubahan perilaku run — tidak ada auto-catat harness.
+- DoD run: sukses hanya jika layar laporan menunjukkan `Expenses (n)` dan total IDR sesuai Excel (lihat AGENTS.md).

@@ -38,6 +38,19 @@ Aplikasi lokal: isi laporan Kegiatan di SAP Concur dari file Excel, berhenti di 
 4. **Pesan ke user dalam Bahasa Indonesia yang sederhana.** Pengguna bukan developer.
 5. **README** mengikuti standar Bayer: singkat, tanpa diskusi atau detail implementasi. Diskusi pengembangan masuk ke `Document/session/`.
 6. **Tambah selector**: cari dulu dengan `ariaSnapshot` (teks), bukan screenshot, supaya hemat token.
+7. **Setelah sesi yang menyentuh Concur asli atau mengubah perilaku run:** update `Document/session/` (log sesi + `progress.md`). Tidak ada harness yang menulis otomatis ke sana — agent yang wajib mencatat.
+
+## Definition of Done — run isi Concur
+
+Run dianggap **sukses** hanya jika **di halaman laporan Concur** (bukan dari log klik) terlihat:
+
+1. `Expenses (n)` dengan **n = jumlah baris Excel** yang dijalankan
+2. Total **IDR** di header/footer laporan = **jumlah nominal Excel**
+3. Status **Draft / Not Submitted** (aplikasi tidak pernah Submit)
+
+Jangan klaim sukses dari "Save terklik" saja. Screenshot verifikasi boleh disimpan di `.data/screens/`.
+
+**Harness tes** (`tests/*.mock.test.ts`): meniru login/flow terhadap mock — itu **bukan** pencatat session. DoD di atas berlaku untuk run ke Concur nyata.
 
 ## Mengubah sesuatu
 

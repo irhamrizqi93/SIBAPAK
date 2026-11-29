@@ -160,25 +160,13 @@ export function parseAmount(v: unknown): number | null {
 
 /* ---------- Report name ---------- */
 
+/** Nama laporan bebas (teks user apa adanya). Hanya wajib tidak kosong. */
 export function checkReportName(input: string): FieldCheck {
-  const raw = str(input);
-  const changes: Change[] = [];
-  const issues: Issue[] = [];
-  const fail = (message: string): FieldCheck => ({ value: raw, changes: [], issues: [{ level: 'error', field: 'reportName', message }] });
-
-  const parts = raw.split('/').map((p) => p.trim());
-  if (parts.length !== 4) return fail('Format harus FA/Squad/Territory/Bulan Tahun, contoh FA/CJ/Semarang/Nov 2026.');
-  const [fa = '', squad = '', territory = '', period = ''] = parts;
-  if (fa.toUpperCase() !== 'FA') return fail('Report name harus diawali "FA/".');
-  if (!/^[A-Za-z]{2,3}$/.test(squad)) return fail('Squad harus 2-3 huruf, contoh CJ, EJ, NS.');
-  if (!territory) return fail('Territory wajib diisi.');
-  const pm = /^([A-Za-z.]+)\s+(\d{4})$/.exec(period);
-  const mi = pm ? parseMonth(pm[1]!) : null;
-  if (!pm || mi == null) return fail('Bagian terakhir harus "Bulan Tahun", contoh January 2026.');
-
-  const value = `FA/${squad.toUpperCase()}/${titleCaseIfUniform(territory)}/${MONTH_FULL[mi]} ${pm[2]}`;
-  if (value !== raw) changes.push({ field: 'reportName', from: raw, to: value });
-  return { value, changes, issues };
+  const value = str(input);
+  if (!value) {
+    return { value: '', changes: [], issues: [{ level: 'error', field: 'reportName', message: 'Nama laporan wajib diisi.' }] };
+  }
+  return { value, changes: [], issues: [] };
 }
 
 /* ---------- Prefix Business Purpose (diisi di UI) ---------- */

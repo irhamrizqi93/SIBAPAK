@@ -36,17 +36,46 @@ export const S = {
   itineraryTitle: (c: Ctx): Locator => c.getByText(/Travel Allowances For Report/i).first(),
   itineraryCancel: (c: Ctx): Locator => c.getByRole('button', { name: /^Cancel$/ }).or(c.getByText(/^Cancel$/)).first(),
 
-  // Halaman report kosong (screenshot 4)
+  // Halaman report kosong (screenshot 4) — header sering "Nama IDR 0.00"
   reportHeader: (c: Ctx, name: string): Locator => c.getByText(name, { exact: false }).first(),
-  // Concur saat ini: tombol "Add Expense" membuka menu, lalu menuitem "Manually Create Expense".
+  // Laporan kosong: kartu. Laporan berisi item: Add Expense → menuitem (jangan pakai getByText — bisa edit item lama).
   addExpenseButton: (c: Ctx): Locator => c.getByRole('button', { name: /^Add Expense$/ }).first(),
-  manuallyCreateExpense: (c: Ctx): Locator =>
+  manuallyCreateExpenseCard: (c: Ctx): Locator =>
+    c
+      .getByRole('button', { name: /manually create expense/i })
+      .or(c.getByRole('link', { name: /manually create expense/i }))
+      .or(c.getByText(/^Manually Create Expense$/i))
+      .first(),
+  manuallyCreateExpenseMenu: (c: Ctx): Locator =>
     c.getByRole('menuitem', { name: /manually create expense/i }).or(c.getByRole('tab', { name: /manually create expense/i })).first(),
+  /** @deprecated pakai Card atau Menu */
+  manuallyCreateExpense: (c: Ctx): Locator =>
+    c.getByRole('menuitem', { name: /manually create expense/i }).or(c.getByRole('button', { name: /manually create expense/i })).first(),
+  emptyReportHint: (c: Ctx): Locator =>
+    c.getByText(/^No Expenses$/i).or(c.getByText(/^Manually Create Expense$/i)).first(),
+  /** Judul daftar: "Expenses (3)" — dipakai verifikasi jumlah item. */
+  expensesCountLabel: (c: Ctx): Locator => c.getByText(/Expenses\s*\(\d+\)/i).first(),
+  /** Total di footer tabel / header laporan. */
+  reportTotalIdr: (c: Ctx): Locator => c.getByText(/IDR\s*[\d,]+\.\d{2}/).first(),
 
   // Panel "Add Expense to Report" (screenshot 5) dan dropdown Expense Type (screenshot 7)
+  // Dialog Add: searchbox/placeholder — JANGAN getByLabel Expense Type (form EDIT item lama).
   expenseTypeSearch: (c: Ctx): Locator =>
-    c.getByPlaceholder(/search for an expense type/i).or(c.getByPlaceholder(/^search$/i)).first(),
-  expenseTypeOption: (c: Ctx, label: string): Locator => c.getByRole('option', { name: label, exact: true }).first(),
+    c
+      .getByRole('searchbox')
+      .or(c.getByPlaceholder(/search by expense type|search for an expense type|expense type, category/i))
+      .first(),
+  addExpenseDialog: (c: Ctx): Locator =>
+    c.getByText(/Select an expense type for the new expense/i).or(c.getByText(/^Recently Used$/i)).first(),
+  // Hanya di dalam dialog Add — teks tipe yang sama juga ada di TABEL expenses (klik itu = EDIT).
+  expenseTypeOption: (c: Ctx, label: string): Locator => {
+    const dialog = c.getByRole('dialog').filter({ hasText: /Add Expense to Report|Recently Used|Select an expense type/i });
+    return dialog
+      .getByText(label, { exact: true })
+      .or(dialog.getByRole('option', { name: label, exact: true }))
+      .filter({ visible: true })
+      .first();
+  },
 
   // Form "New Expense" (screenshot 6)
   expenseTypeField: (c: Ctx): Locator => c.getByLabel(/^Expense Type/i).first(),

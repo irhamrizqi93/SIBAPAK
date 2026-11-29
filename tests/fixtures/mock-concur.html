@@ -26,23 +26,46 @@ function itinerary() {
 window.addEventListener('message', (e) => e.data === 'closeItinerary' && reportPage());
 function reportPage() {
   html(`<h1>${reportName} IDR 0.00</h1><button disabled>Submit Report</button>
+    <p id="expLabel">No Expenses</p>
+    <button id="manualCard">Manually Create Expense</button>
+    <button id="add">Add Expense</button>
+    <div id="addMenu" role="menu" hidden><div role="menuitem" id="manual">Manually Create Expense</div></div>`);
+  manualCard.onclick = () => expenseForm();
+  add.onclick = () => (addMenu.hidden = false);
+  manual.onclick = () => expenseForm();
+}
+function showReport() {
+  const n = window.__saved.length;
+  const total = window.__saved.reduce((s, r) => s + Number(r.amount || 0), 0);
+  html(`<h1>${reportName} IDR ${total.toFixed(2)}</h1><button disabled>Submit Report</button>
+    <p id="expLabel">Expenses (${n})</p>
     <button id="add">Add Expense</button>
     <div id="addMenu" role="menu" hidden><div role="menuitem" id="manual">Manually Create Expense</div></div>`);
   add.onclick = () => (addMenu.hidden = false);
-  manual.onclick = () => expenseForm(true);
+  manual.onclick = () => expenseForm();
 }
 const TYPE = 'Trade Fairs & Exhibition / Entry Fees / Material';
 function expenseForm() {
   html(`<h2>New Expense</h2>
     <button id="save">Save Expense</button><button id="caret" aria-label="More Save Options" aria-haspopup="true">v</button>
     <div id="menu" hidden><div role="menuitem" id="addAnother">Save and Add Another</div></div>
-    <div id="typeBox"><input placeholder="Search for an expense type" id="search" /><div id="opts"></div></div>
+    <div role="dialog" aria-label="Add Expense to Report">
+    <p>Select an expense type for the new expense</p>
+    <div id="typeBox"><input placeholder="Search for an expense type" id="search" /><div id="opts"></div>
+    <div>Recently Used</div><div role="option" class="o pick">${TYPE}</div></div>
+    </div>
     <div id="fields"></div>`);
-  search.oninput = () => (opts.innerHTML = search.value ? `<div role="option" class="o">${TYPE}</div>` : '');
-  opts.onclick = (e) => e.target.className === 'o' && showFields();
+  search.oninput = () => (opts.innerHTML = search.value ? `<div role="option" class="o pick">${TYPE}</div>` : '');
+  document.querySelectorAll('.pick').forEach((el) => el.addEventListener('click', showFields));
+  opts.onclick = (e) => e.target.classList?.contains('pick') && showFields();
   caret.onclick = () => (menu.hidden = false);
   addAnother.onclick = () => { collect(); menu.hidden = true; expenseForm(); };
-  save.onclick = () => { collect(); html(`<h2>Report saved</h2>`); };
+  save.onclick = () => {
+    collect();
+    // Simulasi jeda "Saving..." lalu daftar laporan.
+    html(`<p>Saving...</p>`);
+    setTimeout(showReport, 50);
+  };
 }
 function showFields() {
   typeBox.innerHTML = `<label for="et">Expense Type</label><input id="et" value="${TYPE}" />`;

@@ -2,7 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Page } from 'playwright-core';
 import { config } from './config';
-import { createReport, fillExpense, openManualExpense, saveExpense } from './concur/flow';
+import {
+  assertReportMatches,
+  createReport,
+  fillExpense,
+  openManualExpense,
+  readReportSummary,
+  saveExpense,
+} from './concur/flow';
 import { login, openSession } from './concur/session';
 import type { Item } from './validate';
 
@@ -106,12 +113,23 @@ async function run({ reportName, items, headless, dryRun }: RunOptions): Promise
     page = s.page;
     closeSession = s.close;
 
-    emit('info', `Membuat laporan ${reportName}`);
+    emit('info', `Langkah: buat/buka laporan ${reportName}`);
     await createReport(page, reportName);
+
+    // Jangan menempel ke laporan yang sudah berisi item (mencegah dobel / expectCount salah).
+    const already = await readReportSummary(page, reportName);
+    if (already.count > 0) {
+      throw new Error(
+        `Laporan "${reportName}" sudah berisi Expenses (${already.count}), IDR ${already.total.toLocaleString('en-US')}. Hapus pengeluaran di Concur atau pakai nama laporan lain — otomasi tidak menambah ke laporan yang sudah terisi.`,
+      );
+    }
+
+    emit('info', 'Langkah: buka Manually Create Expense');
     await openManualExpense(page);
 
+    const expectTotal = items.reduce((s, it) => s + it.amount, 0);
     for (const [i, item] of items.entries()) {
-      emit('info', `Pengeluaran ${i + 1} dari ${total}: ${item.businessPurpose}`);
+      emit('info', `Langkah: isi pengeluaran ${i + 1}/${total} (${item.businessPurpose})`);
       await fillExpense(page, item);
       if (dryRun) {
         const shot = await screenshot(page, 'dry-run');
@@ -119,12 +137,22 @@ async function run({ reportName, items, headless, dryRun }: RunOptions): Promise
         emit('done', `Percobaan selesai: pengeluaran pertama terisi tetapi tidak disimpan. Foto layar: ${shot}`);
         return;
       }
-      await saveExpense(page, i < total - 1);
+      emit('info', `Langkah: simpan pengeluaran ${i + 1}/${total}`);
+      await saveExpense(page, false, i + 1);
       saved++;
-      emit('progress', `Pengeluaran ${i + 1} dari ${total} tersimpan`, { done: saved, total });
+      emit('progress', `Pengeluaran ${i + 1} dari ${total} tersimpan (Expenses ${saved} di layar)`, { done: saved, total });
+      if (i < total - 1) {
+        emit('info', 'Langkah: buka form pengeluaran berikutnya');
+        await openManualExpense(page);
+      }
     }
+    emit('info', 'Langkah: verifikasi tampilan Expenses + total IDR');
+    const summary = await assertReportMatches(page, total, expectTotal, reportName);
     state.status = 'done';
-    emit('done', `Selesai. ${saved} pengeluaran masuk ke laporan "${reportName}" sebagai draf (belum dikirim). Buka Concur untuk memeriksa, unggah dokumen pendukung, lalu kirim (Submit) sendiri.`);
+    emit(
+      'done',
+      `Selesai. Tampilan laporan "${reportName}": Expenses (${summary.count}), IDR ${summary.total.toLocaleString('en-US')} — sesuai Excel. Draft, belum dikirim.`,
+    );
   } catch (err) {
     state.status = 'error';
     const shot = page ? await screenshot(page, 'error') : '';

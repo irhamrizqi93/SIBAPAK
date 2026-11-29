@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { config } from '../src/config';
 import { buildTemplate, readEntries } from '../src/excel';
+import { parseReportSummaryText } from '../src/concur/flow';
 import { checkPrefix, checkReportName, loadRules, parseAmount, parseDate, parseMonth, summarize, validateRows, type RawRow } from '../src/validate';
 
 const rules = loadRules(config.rulesFile);
@@ -11,21 +12,39 @@ const base: RawRow = { row: 2, date: '09/11/2026', purpose: 'Konsumsi', city: 'S
 const one = (over: Partial<RawRow> = {}, prefix = PREFIX) => validateRows([{ ...base, ...over }], rules, prefix, now)[0]!;
 const pre = (p: Parameters<typeof checkPrefix>[0]) => checkPrefix(p, rules);
 
+describe('parseReportSummaryText', () => {
+  it('baca Expenses (n) dan total dari header nama laporan', () => {
+    const body = [
+      'FA/CJ/Semarang/SHG/Nov 2026 IDR 10,050,000.00',
+      'Not Submitted',
+      'Cash advance IDR 99,000,000.00',
+      'Expenses (6)',
+      'IDR 1,000,000.00',
+      'Total IDR 10,050,000.00',
+    ].join('\n');
+    expect(parseReportSummaryText(body, 'FA/CJ/Semarang/SHG/Nov 2026')).toEqual({
+      count: 6,
+      total: 10_050_000,
+    });
+  });
+  it('laporan kosong', () => {
+    expect(parseReportSummaryText('No Expenses\nManually Create Expense')).toEqual({ count: 0, total: 0 });
+  });
+});
+
 describe('checkReportName', () => {
-  it('menerima format benar', () => {
-    const r = checkReportName('FA/CJ/Semarang/November 2026');
-    expect(r.issues).toEqual([]);
-    expect(r.changes).toEqual([]);
+  it('menerima teks bebas dan 5 segmen', () => {
+    expect(checkReportName('FA/CJ/Semarang/November 2026')).toEqual({
+      value: 'FA/CJ/Semarang/November 2026',
+      changes: [],
+      issues: [],
+    });
+    expect(checkReportName('FA/CJ/Semarang/SHG/Nov 2026').value).toBe('FA/CJ/Semarang/SHG/Nov 2026');
+    expect(checkReportName('  laporan uji  ').value).toBe('laporan uji');
   });
-  it('auto-correct spasi, huruf besar-kecil, bulan Indonesia', () => {
-    const r = checkReportName(' fa / ej / kediri / januari 2026 ');
-    expect(r.value).toBe('FA/EJ/Kediri/January 2026');
-    expect(r.changes).toHaveLength(1);
-  });
-  it('menolak format salah', () => {
-    expect(checkReportName('Semarang Nov 2026').issues[0]?.level).toBe('error');
-    expect(checkReportName('XX/CJ/Semarang/November 2026').issues[0]?.level).toBe('error');
-    expect(checkReportName('FA/CJ/Semarang/Foo 2026').issues[0]?.level).toBe('error');
+  it('menolak kosong', () => {
+    expect(checkReportName('').issues[0]?.level).toBe('error');
+    expect(checkReportName('   ').issues[0]?.level).toBe('error');
   });
 });
 
