@@ -18,6 +18,33 @@
     </div>
   </header>
 
+  <div id="mfaNote" class="mfa-note" role="status" hidden></div>
+
+  <dialog id="loginDlg">
+    <form id="loginForm" method="dialog">
+      <h2>Masuk ke Concur</h2>
+      <p class="muted">Masuk dengan akun Bayer Anda. Kata sandi hanya dipakai untuk masuk sekarang, tidak disimpan. Setelah itu Anda diminta menyetujui di HP (2FA).</p>
+      <label class="field">Kata sandi Bayer
+        <input id="password" type="password" autocomplete="off" required />
+      </label>
+      <div class="row">
+        <button type="submit">Masuk</button>
+        <button type="button" id="loginCancel" class="secondary">Batal</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="codeDlg">
+    <form id="codeForm" method="dialog">
+      <h2>Kode 2FA</h2>
+      <p class="muted">Ketik kode 6 digit dari aplikasi Authenticator atau SMS.</p>
+      <label class="field">Kode
+        <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required />
+      </label>
+      <div class="row"><button type="submit">Kirim</button></div>
+    </form>
+  </dialog>
+
   <main>
     <section class="card">
       <h2><span class="num">1</span> Nama laporan dan tujuan</h2>

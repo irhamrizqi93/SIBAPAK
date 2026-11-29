@@ -7,6 +7,22 @@ import type { Frame, Locator, Page } from 'playwright-core';
 export type Ctx = Page | Frame;
 
 export const S = {
+  // Halaman Sign In Concur
+  loginUsername: (c: Ctx): Locator => c.getByRole('textbox', { name: /username|email|sso code/i }).first(),
+  loginSso: (c: Ctx): Locator => c.getByRole('button', { name: /azure sso/i }).first(),
+  cookieAccept: (c: Ctx): Locator => c.getByRole('button', { name: /^understood$/i }).first(),
+  loginRemember: (c: Ctx): Locator => c.getByRole('checkbox', { name: /remember me/i }).first(),
+
+  // Halaman login Microsoft (Entra ID) milik Bayer. Email dan password dikenali dari name input.
+  msEmail: (c: Ctx): Locator => c.locator('input[name=loginfmt]'),
+  msPassword: (c: Ctx): Locator => c.locator('input[name=passwd]'),
+  msCode: (c: Ctx): Locator => c.locator('input[name=otc]'),
+  msNumber: (c: Ctx): Locator => c.locator('#idRichContext_DisplaySign'),
+  msSubmit: (c: Ctx): Locator => c.locator('#idSIButton9, #idSubmit_SAOTCC_Continue').first(),
+  msError: (c: Ctx): Locator => c.locator('#passwordError, #usernameError, #idSpan_SAOTCC_Error_OTC, #idSpan_SAOTCS_Error').first(),
+  msStaySignedIn: (c: Ctx): Locator => c.getByRole('heading', { name: /stay signed in/i }),
+  msProofChoice: (c: Ctx): Locator => c.locator('#idDiv_SAOTCS_Proofs [role=button]'),
+
   // Home: kartu "Expense Reports (n)" (screenshot 1)
   homeExpenseReports: (c: Ctx): Locator => c.getByText(/Expense Reports/i).first(),
   createReportButton: (c: Ctx): Locator =>

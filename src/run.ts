@@ -8,7 +8,7 @@ import type { Item } from './validate';
 
 export interface JobEvent {
   t: number;
-  type: 'info' | 'progress' | 'error' | 'done';
+  type: 'info' | 'progress' | 'error' | 'done' | 'mfa' | 'ask-code';
   message: string;
   done?: number;
   total?: number;
@@ -47,17 +47,39 @@ function begin(status: 'login' | 'running'): void {
   state.events = [];
 }
 
-export function startLogin(): void {
+let pendingCode: ((code: string) => void) | null = null;
+
+/** Dipanggil saat user mengetik kode 2FA di layar. */
+export function submitCode(code: string): boolean {
+  if (!pendingCode) return false;
+  pendingCode(code.replace(/\s/g, ''));
+  pendingCode = null;
+  return true;
+}
+
+export function startLogin(password: string): void {
   begin('login');
-  emit('info', 'Jendela Concur terbuka. Masuk seperti biasa sampai halaman utama Concur muncul (maksimal 5 menit).');
-  login()
+  emit('info', 'Masuk ke Concur di latar belakang (tanpa jendela)...');
+  login({
+    password,
+    say: (message, type = 'info') => emit(type, message),
+    askCode: () =>
+      new Promise<string>((resolve) => {
+        pendingCode = resolve;
+        emit('ask-code', 'Masukkan kode 2FA.');
+      }),
+  })
     .then(() => {
       state.status = 'done';
       emit('done', 'Berhasil masuk ke Concur.');
     })
     .catch((err: unknown) => {
       state.status = 'error';
-      emit('error', err instanceof Error ? err.message : String(err));
+      // Hanya baris pertama: detail panggilan Playwright tidak perlu ditampilkan.
+      emit('error', err instanceof Error ? (err.message.split('\n')[0] ?? '') : String(err));
+    })
+    .finally(() => {
+      pendingCode = null;
     });
 }
 

@@ -38,6 +38,17 @@ function log(message, type = 'info') {
 
 function applyEvent({ event, status, hasSession }) {
   log(event.message, event.type);
+  const note = $('mfaNote');
+  if (event.type === 'mfa') {
+    note.textContent = event.message;
+    note.hidden = false;
+  } else if (status !== 'login') {
+    note.hidden = true;
+  }
+  if (event.type === 'ask-code' && !$('codeDlg').open) {
+    $('codeDlg').showModal();
+    $('code').focus();
+  }
   state.busy = status === 'login' || status === 'running';
   if (event.type === 'progress') {
     $('bar').hidden = false;
@@ -198,10 +209,35 @@ $('runBtn').addEventListener('click', async () => {
   }
 });
 
-$('loginBtn').addEventListener('click', async () => {
+const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+$('loginBtn').addEventListener('click', () => {
+  $('password').value = '';
+  $('loginDlg').showModal();
+  $('password').focus();
+});
+$('loginCancel').addEventListener('click', () => $('loginDlg').close());
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const password = $('password').value;
+  $('password').value = '';
+  $('loginDlg').close();
   $('log').replaceChildren();
   try {
-    await api('/api/login', { method: 'POST' });
+    await api('/api/login', json({ password }));
+  } catch (err) {
+    log(err.message, 'error');
+  }
+});
+
+$('codeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('code').value;
+  $('code').value = '';
+  $('codeDlg').close();
+  try {
+    await api('/api/login/code', json({ code }));
   } catch (err) {
     log(err.message, 'error');
   }

@@ -5,7 +5,7 @@ import { config } from './config';
 import { login, openSession } from './concur/session';
 
 /**
- * npm run login   : login SSO sekali (browser terlihat), simpan sesi.
+ * npm run login   : login kata sandi + 2FA tanpa jendela, simpan sesi.
  * npm run explore : buka Concur dengan sesi tersimpan (browser terlihat). Klik sendiri
  *                   sampai halaman yang ingin dipelajari, lalu tekan Enter di terminal untuk
  *                   menyimpan ARIA snapshot (semua frame) + screenshot ke .data/explore/.
@@ -38,11 +38,28 @@ async function explore(): Promise<void> {
   }
 }
 
+/** Tanya satu baris di terminal. `hidden` = ketikan tidak ditampilkan (untuk kata sandi). */
+async function ask(prompt: string, hidden = false): Promise<string> {
+  const muted = { write: (s: string) => (hidden ? true : process.stdout.write(s)) };
+  const rl = readline.createInterface({ input: process.stdin, output: muted as unknown as NodeJS.WritableStream, terminal: true });
+  process.stdout.write(prompt);
+  try {
+    return (await rl.question('')).trim();
+  } finally {
+    rl.close();
+    if (hidden) process.stdout.write('\n');
+  }
+}
+
 const cmd = process.argv[2];
 try {
   if (cmd === 'login') {
-    console.log('Browser akan terbuka. Selesaikan login SSO sampai halaman home Concur muncul...');
-    await login();
+    const password = await ask('Kata sandi Bayer (tidak disimpan): ', true);
+    await login({
+      password,
+      say: (message) => console.log(message),
+      askCode: () => ask('Kode 2FA: '),
+    });
     console.log('Sesi tersimpan.');
   } else if (cmd === 'explore') {
     await explore();

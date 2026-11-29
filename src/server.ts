@@ -4,7 +4,7 @@ import fastifyStatic from '@fastify/static';
 import { config } from './config';
 import { hasSession } from './concur/session';
 import { buildTemplate, readEntries } from './excel';
-import { getState, isBusy, startLogin, startRun, subscribe } from './run';
+import { getState, isBusy, startLogin, startRun, submitCode, subscribe } from './run';
 import { checkPrefix, checkReportName, loadRules, MONTH_LABEL, summarize, validateRows, type Item, type Prefix } from './validate';
 
 const rules = loadRules(config.rulesFile);
@@ -70,11 +70,21 @@ app.post<{ Body: { id?: string; showBrowser?: boolean; dryRun?: boolean } }>('/a
   return { started: true };
 });
 
-app.post('/api/login', async (_req, reply) => {
+app.post<{ Body: { password?: string } }>('/api/login', async (req, reply) => {
   if (!config.concurUrl) return reply.code(400).send({ error: 'Alamat Concur belum diatur. Lihat bagian Konfigurasi di README.' });
+  if (!config.username) return reply.code(400).send({ error: 'Email Bayer belum diatur. Isi CONCUR_USERNAME di file .env.' });
+  const password = req.body?.password;
+  if (!password) return reply.code(400).send({ error: 'Kata sandi belum diisi.' });
   if (isBusy()) return reply.code(409).send({ error: 'Masih ada proses yang berjalan.' });
-  startLogin();
+  startLogin(password);
   return { started: true };
+});
+
+app.post<{ Body: { code?: string } }>('/api/login/code', async (req, reply) => {
+  const code = req.body?.code ?? '';
+  if (!/^\d{4,8}$/.test(code.replace(/\s/g, ''))) return reply.code(400).send({ error: 'Kode harus berupa angka.' });
+  if (!submitCode(code)) return reply.code(409).send({ error: 'Saat ini tidak ada permintaan kode.' });
+  return { ok: true };
 });
 
 app.get('/api/events', (req, reply) => {

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-import { chromium, type Browser, type BrowserContext, type LaunchOptions, type Page } from 'playwright-core';
+import path from 'node:path';
+import { chromium, type Browser, type BrowserContext, type LaunchOptions, type Locator, type Page } from 'playwright-core';
 import { config, requireConcurUrl } from '../config';
 import { S } from './selectors';
 
@@ -19,21 +20,136 @@ function launchOptions(headless: boolean): LaunchOptions {
   return config.channel === 'chromium' ? { headless } : { headless, channel: config.channel };
 }
 
+/** Kesalahan login yang pesannya aman dan jelas ditampilkan ke user. */
+export class LoginError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'LoginError';
+  }
+}
+
+export interface LoginIO {
+  /** Kata sandi Bayer. Hanya dipegang di memori selama login, tidak ditulis ke disk atau log. */
+  password: string;
+  /** Kabar untuk user. `mfa` = tindakan yang harus dilakukan user di HP. */
+  say: (message: string, type?: 'info' | 'mfa') => void;
+  /** Minta kode 6 digit dari user (aplikasi Authenticator atau SMS). */
+  askCode: () => Promise<string>;
+}
+
+const visible = (l: Locator): Promise<boolean> => l.isVisible().catch(() => false);
+
 /**
- * Login SSO sekali, di browser yang terlihat. User menyelesaikan SSO/MFA sendiri.
+ * Login ke Concur lewat Azure SSO dengan kata sandi + 2FA, tanpa jendela (headless).
+ * Setiap putaran mengenali halaman yang sedang tampil lalu mengisinya, sampai home Concur muncul.
  * Yang disimpan hanya cookie sesi (storageState) di .data/ (gitignored), bukan password.
  */
-export async function login(): Promise<void> {
+export async function login(io: LoginIO): Promise<void> {
   const url = requireConcurUrl();
-  const browser = await chromium.launch(launchOptions(false));
+  if (!config.username) throw new LoginError('Isi CONCUR_USERNAME (email Bayer Anda) di file .env, lalu coba lagi.');
+  if (!io.password) throw new LoginError('Kata sandi belum diisi.');
+
+  const browser = await chromium.launch(launchOptions(!config.showBrowser));
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
-    await page.goto(url);
-    await S.homeExpenseReports(page).waitFor({ timeout: LOGIN_TIMEOUT_MS });
-    await context.storageState({ path: config.authFile });
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+
+    const deadline = Date.now() + LOGIN_TIMEOUT_MS;
+    let passwordSentAt = 0;
+    let codeTries = 0;
+    let announced = '';
+    let emailSentAt = 0;
+    let concurStepAt = 0;
+    const recently = (t: number) => Date.now() - t < 5_000;
+
+    while (Date.now() < deadline) {
+      try {
+        if (await visible(S.homeExpenseReports(page))) {
+          fs.mkdirSync(path.dirname(config.authFile), { recursive: true });
+          await context.storageState({ path: config.authFile });
+          return;
+        }
+
+        // Pesan salah dari Microsoft: berhenti, jangan coba ulang (menghindari akun terkunci).
+        const err = S.msError(page);
+        if (await visible(err)) {
+          const text = ((await err.innerText().catch(() => '')) || '').trim();
+          if ((await visible(S.msCode(page))) && ++codeTries < 3) {
+            io.say('Kode salah. Masukkan kode yang baru.', 'mfa');
+            await S.msCode(page).fill(await io.askCode());
+            await S.msSubmit(page).click();
+            await page.waitForTimeout(1_500);
+            continue;
+          }
+          throw new LoginError(`Microsoft menolak login${text ? `: ${text}` : '.'} Periksa email dan kata sandi, lalu coba lagi.`);
+        }
+
+        if (await visible(S.msPassword(page))) {
+          if (passwordSentAt && !recently(passwordSentAt)) {
+            throw new LoginError('Kata sandi ditolak oleh Microsoft. Periksa kata sandi Anda, lalu coba lagi.');
+          }
+          if (!passwordSentAt) {
+            await S.msPassword(page).fill(io.password);
+            await S.msSubmit(page).click();
+            passwordSentAt = Date.now();
+            io.say('Kata sandi dikirim. Menunggu verifikasi 2FA...');
+          }
+        } else if (await visible(S.msEmail(page))) {
+          if (!recently(emailSentAt)) {
+            await S.msEmail(page).fill(config.username);
+            await S.msSubmit(page).click();
+            emailSentAt = Date.now();
+          }
+        } else if (await visible(S.msNumber(page))) {
+          const number = ((await S.msNumber(page).innerText().catch(() => '')) || '').trim();
+          if (number && number !== announced) {
+            announced = number;
+            io.say(`Buka aplikasi Microsoft Authenticator di HP, lalu ketuk angka ${number}.`, 'mfa');
+          }
+        } else if (await visible(S.msCode(page))) {
+          io.say('Masukkan kode 6 digit dari aplikasi Authenticator atau SMS.', 'mfa');
+          await S.msCode(page).fill(await io.askCode());
+          await S.msSubmit(page).click();
+          await page.waitForTimeout(1_500);
+        } else if (await visible(S.msStaySignedIn(page))) {
+          await S.msSubmit(page).click(); // "Yes"
+        } else if ((await S.msProofChoice(page).count().catch(() => 0)) > 0) {
+          const options = S.msProofChoice(page);
+          const push = options.filter({ hasText: /approve|authenticator|notification/i }).first();
+          await ((await push.count()) ? push : options.first()).click();
+        } else if (page.url().includes('concursolutions.com') && Date.now() - concurStepAt > 2_000) {
+          concurStepAt = Date.now();
+          await concurStep(page);
+        }
+      } catch (e) {
+        if (e instanceof LoginError) throw e; // selain itu: halaman sedang berpindah, ulangi
+      }
+      await page.waitForTimeout(700);
+    }
+
+    const shot = path.join(config.screenDir, 'login-timeout.png');
+    fs.mkdirSync(config.screenDir, { recursive: true });
+    await page.screenshot({ path: shot }).catch(() => {});
+    throw new LoginError(`Login belum selesai dalam 5 menit. Foto layar terakhir: ${shot}`);
   } finally {
     await browser.close().catch(() => {});
+  }
+}
+
+/** Halaman Sign In Concur: isi username, lalu pilih "Azure SSO". */
+async function concurStep(page: Page): Promise<void> {
+  await S.cookieAccept(page).click({ timeout: 500 }).catch(() => {});
+  const sso = S.loginSso(page);
+  if (await visible(sso)) {
+    await sso.click({ timeout: 3_000 });
+    return;
+  }
+  const box = S.loginUsername(page);
+  if (await visible(box)) {
+    await box.fill(config.username);
+    await S.loginRemember(page).check({ timeout: 1_000 }).catch(() => {});
+    await box.press('Enter');
   }
 }
 
