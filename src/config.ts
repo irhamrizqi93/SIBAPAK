@@ -1,0 +1,33 @@
+import path from 'node:path';
+import fs from 'node:fs';
+
+export const ROOT = path.resolve(import.meta.dirname, '..');
+
+try {
+  process.loadEnvFile(path.join(ROOT, '.env'));
+} catch {
+  // .env is optional; real env vars still work
+}
+
+const dataDir = path.join(ROOT, '.data');
+fs.mkdirSync(dataDir, { recursive: true });
+
+export const config = {
+  concurUrl: process.env.CONCUR_URL?.trim() ?? '',
+  port: Number(process.env.PORT ?? 3000),
+  channel: process.env.BROWSER_CHANNEL?.trim() || 'msedge',
+  showBrowser: process.env.SHOW_BROWSER === 'true',
+  dataDir,
+  authFile: path.join(dataDir, 'auth.json'),
+  screenDir: path.join(dataDir, 'screens'),
+  exploreDir: path.join(dataDir, 'explore'),
+  rulesFile: path.join(ROOT, 'rules', 'kegiatan.json'),
+  publicDir: path.join(ROOT, 'public'),
+};
+
+export function requireConcurUrl(): string {
+  if (!config.concurUrl) {
+    throw new Error('CONCUR_URL belum diisi. Salin .env.example menjadi .env lalu isi CONCUR_URL.');
+  }
+  return config.concurUrl;
+}

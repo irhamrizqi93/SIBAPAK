@@ -1,0 +1,30 @@
+{
+  "name": "concur-automation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Excel to Concur (Kegiatan / Trade Fairs & Exhibition) automation with a simple local UI. Stops at Draft, never submits.",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "login": "tsx src/cli.ts login",
+    "explore": "tsx src/cli.ts explore",
+    "setup": "playwright-core install chromium",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "exceljs": "^4.4.0",
+    "fastify": "^5.12.8",
+    "playwright-core": "^1.65.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

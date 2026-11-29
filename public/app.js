@@ -1,0 +1,164 @@
+const $ = (id) => document.getElementById(id);
+const state = { previewId: null, reportOk: false, busy: false };
+
+/** Buat elemen tanpa innerHTML supaya isi Excel tidak bisa menyuntik HTML. */
+function h(tag, props = {}, ...children) {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...children.filter((c) => c != null));
+  return el;
+}
+
+const fmtMoney = (n) => new Intl.NumberFormat('id-ID').format(n);
+const fmtDate = (iso) => iso.split('-').reverse().join('/');
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `Request gagal (${res.status})`);
+  return body;
+}
+
+function refreshButtons() {
+  $('checkBtn').disabled = state.busy || !$('file').files.length || !$('reportName').value.trim();
+  $('runBtn').disabled = state.busy || !state.previewId;
+  $('loginBtn').disabled = state.busy;
+}
+
+function setSession(hasSession, concurUrlSet = true) {
+  const pill = $('sessionPill');
+  pill.textContent = !concurUrlSet ? 'CONCUR_URL belum diisi (.env)' : hasSession ? 'Sesi tersimpan' : 'Belum login';
+  pill.className = `pill ${concurUrlSet && hasSession ? 'ok' : 'warn'}`;
+}
+
+function log(message, type = 'info') {
+  const line = h('div', { className: `line ${type}` }, `${new Date().toLocaleTimeString()}  ${message}`);
+  $('log').append(line);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+function applyEvent({ event, status, hasSession }) {
+  log(event.message, event.type);
+  state.busy = status === 'login' || status === 'running';
+  if (event.type === 'progress') {
+    $('bar').hidden = false;
+    $('bar').max = event.total;
+    $('bar').value = event.done;
+  }
+  setSession(hasSession);
+  refreshButtons();
+}
+
+/* ---- Langkah 1: Report Name ---- */
+let nameTimer;
+$('reportName').addEventListener('input', () => {
+  clearTimeout(nameTimer);
+  state.previewId = null;
+  refreshButtons();
+  nameTimer = setTimeout(checkName, 300);
+});
+
+async function checkName() {
+  const hint = $('reportHint');
+  const value = $('reportName').value;
+  if (!value.trim()) {
+    hint.textContent = '';
+    state.reportOk = false;
+    return;
+  }
+  const r = await api(`/api/report-name?name=${encodeURIComponent(value)}`);
+  const err = r.issues.find((i) => i.level === 'error');
+  state.reportOk = !err;
+  hint.className = `hint ${err ? 'error' : 'ok'}`;
+  hint.textContent = err ? err.message : r.changes.length ? `Akan dipakai sebagai: ${r.value}` : 'Format sesuai.';
+}
+
+/* ---- Langkah 2: Excel ---- */
+$('file').addEventListener('change', () => {
+  state.previewId = null;
+  refreshButtons();
+});
+
+$('checkBtn').addEventListener('click', async () => {
+  const file = $('file').files[0];
+  $('previewError').hidden = true;
+  try {
+    const r = await api(`/api/preview?reportName=${encodeURIComponent($('reportName').value)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: await file.arrayBuffer(),
+    });
+    state.previewId = r.id;
+    renderPreview(r);
+  } catch (err) {
+    state.previewId = null;
+    $('previewError').textContent = err.message;
+    $('previewError').hidden = false;
+    $('summary').hidden = $('tableWrap').hidden = true;
+  }
+  refreshButtons();
+});
+
+function renderPreview({ rows, summary, report }) {
+  const reportErr = report.issues.find((i) => i.level === 'error');
+  $('summary').hidden = $('tableWrap').hidden = false;
+  $('summary').replaceChildren(
+    h('span', { className: 'badge ok' }, `${summary.ok} sesuai`),
+    h('span', { className: 'badge corrected' }, `${summary.corrected} dikoreksi`),
+    h('span', { className: 'badge error' }, `${summary.error} error`),
+    reportErr ? h('span', { className: 'msg error' }, `Report Name: ${reportErr.message}`) : '',
+  );
+  $('rows').replaceChildren(
+    ...rows.map((r) => {
+      const notes = h('td', {});
+      for (const c of r.changes) notes.append(h('div', { className: 'chg' }, `${c.field}: "${c.from}" -> "${c.to}"`));
+      for (const i of r.issues) notes.append(h('div', { className: i.level }, i.message));
+      const item = r.item;
+      return h('tr', { className: r.status },
+        h('td', {}, String(r.row)),
+        h('td', {}, h('span', { className: `badge ${r.status}` }, { ok: 'sesuai', corrected: 'dikoreksi', error: 'error' }[r.status])),
+        h('td', {}, item ? fmtDate(item.date) : ''),
+        h('td', {}, item ? item.businessPurpose : ''),
+        h('td', {}, item ? item.city : ''),
+        h('td', { className: 'num-cell' }, item ? `${item.currency} ${fmtMoney(item.amount)}` : ''),
+        notes,
+      );
+    }),
+  );
+}
+
+/* ---- Langkah 3: Run ---- */
+$('runBtn').addEventListener('click', async () => {
+  $('log').replaceChildren();
+  $('bar').hidden = true;
+  try {
+    state.busy = true;
+    refreshButtons();
+    await api('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: state.previewId, showBrowser: $('showBrowser').checked, dryRun: $('dryRun').checked }),
+    });
+  } catch (err) {
+    state.busy = false;
+    log(err.message, 'error');
+    refreshButtons();
+  }
+});
+
+$('loginBtn').addEventListener('click', async () => {
+  $('log').replaceChildren();
+  try {
+    await api('/api/login', { method: 'POST' });
+  } catch (err) {
+    log(err.message, 'error');
+  }
+});
+
+/* ---- Init ---- */
+const init = await api('/api/state');
+setSession(init.hasSession, init.concurUrlSet);
+$('docs').replaceChildren(...init.supportingDocs.map((d) => h('li', {}, d)));
+init.events.forEach((e) => log(e.message, e.type));
+state.busy = init.status === 'login' || init.status === 'running';
+refreshButtons();
+new EventSource('/api/events').onmessage = (m) => applyEvent(JSON.parse(m.data));

@@ -1,0 +1,34 @@
+{
+  "_source": "Concur SFA Reporting 2026-2027 way forwards.pdf, halaman 6-10 (Commercial Policy, Regulation No. 009/CS ed.2)",
+  "expenseType": "Trade Fairs & Exhibition / Entry Fees / Material",
+  "currency": "IDR",
+  "maxSubmitDays": 14,
+  "dga": {
+    "Reg": ["regular", "action plan"],
+    "Mission": [],
+    "Comm": ["commex", "commex additional"]
+  },
+  "_activitiesNote": "brand = nilai yang ditulis di Business Purpose. Vayego memakai 'Vayego' sesuai contoh PDF; nama lengkap tabel ada di aliases. Ubah file ini jika aturan berubah.",
+  "activities": [
+    { "name": "Vayego Festival", "brand": "Vayego", "brandAliases": ["Anakan Super Vayego"], "group": "Special Field Trip" },
+    { "name": "Mini Vayego Festival", "brand": "Vayego", "brandAliases": ["Anakan Super Vayego"], "group": "Field Trip" },
+    { "name": "Panen Raya Nativo", "brand": "Bobot Maksimal Nativo", "group": "Special Field Trip" },
+    { "name": "Mini Panen Raya Nativo", "brand": "Bobot Maksimal Nativo", "group": "Field Trip" },
+    { "name": "Kampung Council", "brand": "Council Complete", "group": "Field Trip" },
+    { "name": "FT Ricestar Xtra", "brand": "Ricestar Xtra", "group": "Field Trip" },
+    { "name": "BHE Chilli Vegetative", "brand": "Oberon Speed", "group": "Field Trip" },
+    { "name": "BHE Chilli Generative", "brand": "Camalus", "group": "Field Trip" },
+    { "name": "BHE Potato Vegetative", "brand": "Nativo", "group": "SFED", "aliases": ["SFED"] },
+    { "name": "BHE Potato Generative", "brand": "Xivana", "group": "Field Trip" },
+    { "name": "BHE Shallot", "brand": "Nativo", "group": "Field Trip" },
+    { "name": "Ambition Day", "brand": "Ambition", "group": "Stakeholder Gathering" },
+    { "name": "Other Initiatives", "brand": null, "group": "Base on Proposal" }
+  ],
+  "supportingDocs": [
+    "Invoice/Nota transaksi pelaksanaan event",
+    "Absensi kegiatan (diisi dan ditandatangani peserta)",
+    "Tanda terima hadiah undian",
+    "Foto dokumentasi kegiatan, display hadiah, serah terima hadiah",
+    "QR Code LEAD App Report"
+  ]
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- Tiruan minimal alur Concur dari screenshot Document/UIUX Concur Init. Hanya untuk tes flow. -->
+<html><body>
+<div id="app"></div>
+<script>
+window.__saved = [];
+const app = document.getElementById('app');
+let reportName = '';
+const html = (s) => (app.innerHTML = s);
+
+function home() {
+  html(`<h2>Expense Reports (1)</h2><button aria-label="Create Report" id="create">+</button>`);
+  create.onclick = createDialog;
+}
+function createDialog() {
+  html(`<h3>Create Expense Report</h3>
+    <label for="rn">Report Name *</label><input id="rn" />
+    <button id="next">Next</button><button>Cancel</button>`);
+  next.onclick = () => { reportName = rn.value; itinerary(); };
+}
+function itinerary() {
+  html(`<iframe id="f" style="width:600px;height:200px"></iframe>`);
+  f.srcdoc = `<div>Travel Allowances For Report: ${reportName}</div><button id="c">Cancel</button>
+    <script>c.onclick=()=>parent.postMessage('closeItinerary','*')<\/script>`;
+}
+window.addEventListener('message', (e) => e.data === 'closeItinerary' && reportPage());
+function reportPage() {
+  html(`<h1>${reportName} IDR 0.00</h1><button disabled>Submit Report</button>
+    <button id="manual">Manually Create Expense</button>`);
+  manual.onclick = () => expenseForm(true);
+}
+const TYPE = 'Trade Fairs & Exhibition / Entry Fees / Material';
+function expenseForm() {
+  html(`<h2>New Expense</h2>
+    <button id="save">Save Expense</button><button id="caret" aria-haspopup="true">v</button>
+    <div id="menu" hidden><div role="menuitem" id="addAnother">Save and Add Another</div></div>
+    <div id="typeBox"><input placeholder="Search for an expense type" id="search" /><div id="opts"></div></div>
+    <div id="fields"></div>`);
+  search.oninput = () => (opts.innerHTML = search.value ? `<div class="o">${TYPE}</div>` : '');
+  opts.onclick = (e) => e.target.className === 'o' && showFields();
+  caret.onclick = () => (menu.hidden = false);
+  addAnother.onclick = () => { collect(); menu.hidden = true; expenseForm(); };
+  save.onclick = () => { collect(); html(`<h2>Report saved</h2>`); };
+}
+function showFields() {
+  typeBox.innerHTML = `<label for="et">Expense Type</label><input id="et" value="${TYPE}" />`;
+  fields.innerHTML = `
+    <label for="td">Transaction Date</label><input id="td" />
+    <label for="bp">Business Purpose</label><input id="bp" />
+    <label for="vn">Enter Vendor Name</label><input id="vn" />
+    <label for="city">City of Purchase</label><input id="city" /><div id="cityOpts"></div>
+    <label for="amt">Amount</label><input id="amt" />
+    <label for="cur">Currency</label><input id="cur" value="Indonesia, Rupiah (IDR)" />`;
+  city.oninput = () => (cityOpts.innerHTML = city.value ? `<div role="option">${city.value}, Java, INDONESIA</div>` : '');
+  cityOpts.onclick = (e) => { city.dataset.pick = e.target.textContent; city.value = e.target.textContent; cityOpts.innerHTML = ''; };
+}
+function collect() {
+  window.__saved.push({ type: et.value, date: td.value, purpose: bp.value, vendor: vn.value, city: city.value, amount: amt.value, currency: cur.value });
+}
+home();
+</script></body></html>

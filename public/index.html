@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Concur Automation - Kegiatan</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Concur Automation</h1>
+      <p class="muted">Kegiatan / Trade Fairs &amp; Exhibition. Berhenti di Draft, tidak pernah Submit.</p>
+    </div>
+    <div class="session">
+      <span id="sessionPill" class="pill">Memeriksa sesi...</span>
+      <button id="loginBtn" class="secondary">Login SSO</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2><span class="num">1</span> Report Name</h2>
+      <input id="reportName" type="text" placeholder="FA/CJ/Semarang/November 2026" autocomplete="off" />
+      <div id="reportHint" class="hint"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span> Excel per item</h2>
+      <div class="row">
+        <a href="/api/template" class="btn secondary">Download template</a>
+        <input id="file" type="file" accept=".xlsx" />
+        <button id="checkBtn" disabled>Periksa</button>
+      </div>
+      <div id="previewError" class="msg error" hidden></div>
+      <div id="summary" class="summary" hidden></div>
+      <div class="tablewrap" id="tableWrap" hidden>
+        <table>
+          <thead><tr><th>Baris</th><th>Status</th><th>Tanggal</th><th>Business Purpose</th><th>Kota</th><th>Nominal</th><th>Catatan</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span> Jalankan</h2>
+      <div class="row">
+        <label><input id="showBrowser" type="checkbox" /> Tampilkan browser</label>
+        <label><input id="dryRun" type="checkbox" /> Dry run (isi item pertama, tidak disimpan)</label>
+        <button id="runBtn" disabled>Jalankan</button>
+      </div>
+      <progress id="bar" value="0" max="1" hidden></progress>
+      <pre id="log" class="log" aria-live="polite"></pre>
+      <details>
+        <summary>Dokumen pendukung (upload manual di Concur sebelum Submit)</summary>
+        <ul id="docs"></ul>
+      </details>
+    </section>
+  </main>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
