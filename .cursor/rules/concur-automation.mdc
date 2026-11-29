@@ -1,0 +1,12 @@
+---
+description: Konteks dan batasan proyek Concur Automation
+alwaysApply: true
+---
+
+# Concur Automation
+
+- Baca `AGENTS.md` di root untuk peta file dan perintah.
+- Jangan pernah mengklik Submit. Semua klik lewat `click()` di `src/concur/flow.ts`.
+- Selector Concur hanya di `src/concur/selectors.ts`.
+- Kredensial hanya di `.env`. Jangan dicetak ke log atau pesan UI.
+- Diskusi pengembangan masuk ke `Document/session/` (gitignored), bukan README.
