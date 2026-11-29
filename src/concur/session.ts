@@ -96,7 +96,12 @@ export async function login(io: LoginIO): Promise<void> {
             throw new LoginError('Kata sandi ditolak oleh Microsoft. Periksa kata sandi Anda, lalu coba lagi.');
           }
           if (!passwordSentAt) {
-            await S.msPassword(page).fill(io.password);
+            const field = S.msPassword(page);
+            await field.fill(io.password);
+            // Pastikan kolom benar-benar terisi sebelum submit (kalau tidak, Microsoft menolak dengan "enter your password").
+            if ((await field.inputValue().catch(() => '')) !== io.password) {
+              throw new LoginError('Kolom kata sandi di Microsoft tidak terisi. Coba lagi; jika terus terjadi, kirim foto layar dari .data/screens/.');
+            }
             await S.msSubmit(page).click();
             passwordSentAt = Date.now();
             io.say('Kata sandi dikirim. Menunggu verifikasi 2FA...');
