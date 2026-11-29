@@ -36,6 +36,14 @@ function log(message, type = 'info') {
   $('log').scrollTop = $('log').scrollHeight;
 }
 
+/** Popup singkat di pojok layar. Pesan error tetap sampai ditutup. */
+function toast(message, kind) {
+  const el = h('div', { className: `toast ${kind}`, role: 'alert', title: 'Klik untuk menutup' }, message);
+  el.addEventListener('click', () => el.remove());
+  document.body.append(el);
+  if (kind === 'ok') setTimeout(() => el.remove(), 6000);
+}
+
 function applyEvent({ event, status, hasSession }) {
   log(event.message, event.type);
   const note = $('mfaNote');
@@ -45,6 +53,8 @@ function applyEvent({ event, status, hasSession }) {
   } else if (status !== 'login') {
     note.hidden = true;
   }
+  if (status === 'done' && event.message.startsWith('Berhasil masuk')) toast('Berhasil masuk ke Concur.', 'ok');
+  if (status === 'error') toast(event.message, 'error');
   if (event.type === 'ask-code' && !$('codeDlg').open) {
     $('codeDlg').showModal();
     $('code').focus();
@@ -211,24 +221,30 @@ $('runBtn').addEventListener('click', async () => {
 
 const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
+async function startLogin(password = '') {
+  $('log').replaceChildren();
+  try {
+    await api('/api/login', json({ password }));
+  } catch (err) {
+    log(err.message, 'error');
+    toast(err.message, 'error');
+  }
+}
+
 $('loginBtn').addEventListener('click', () => {
+  if (state.passwordInEnv) return startLogin(); // kata sandi diambil dari file .env
   $('password').value = '';
   $('loginDlg').showModal();
   $('password').focus();
 });
 $('loginCancel').addEventListener('click', () => $('loginDlg').close());
 
-$('loginForm').addEventListener('submit', async (e) => {
+$('loginForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const password = $('password').value;
   $('password').value = '';
   $('loginDlg').close();
-  $('log').replaceChildren();
-  try {
-    await api('/api/login', json({ password }));
-  } catch (err) {
-    log(err.message, 'error');
-  }
+  startLogin(password);
 });
 
 $('codeForm').addEventListener('submit', async (e) => {
@@ -245,6 +261,7 @@ $('codeForm').addEventListener('submit', async (e) => {
 
 /* ---- Init ---- */
 const init = await api('/api/state');
+state.passwordInEnv = init.passwordInEnv;
 setSession(init.hasSession, init.concurUrlSet);
 state.activities = init.options.activities;
 $('month').replaceChildren(...init.options.months.map((m) => h('option', { value: m }, m)));

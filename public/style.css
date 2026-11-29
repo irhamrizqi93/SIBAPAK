@@ -54,3 +54,6 @@ details { color: var(--muted); }
 dialog { border: 0; border-radius: 10px; padding: 20px 24px; width: min(420px, 92vw); box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
 dialog::backdrop { background: rgba(0, 0, 0, .35); }
 dialog h2 { margin-top: 0; }
+.toast { position: fixed; right: 20px; bottom: 20px; max-width: 380px; padding: 14px 18px; margin-top: 8px; border-radius: 8px; color: #fff; font-weight: 600; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); cursor: pointer; z-index: 10; }
+.toast.ok { background: var(--ok); }
+.toast.error { background: var(--err); }

@@ -15,6 +15,7 @@ fs.mkdirSync(dataDir, { recursive: true });
 export const config = {
   concurUrl: process.env.CONCUR_URL?.trim() ?? '',
   username: process.env.CONCUR_USERNAME?.trim() ?? '',
+  password: process.env.CONCUR_PASSWORD ?? '',
   port: Number(process.env.PORT ?? 3000),
   channel: process.env.BROWSER_CHANNEL?.trim() || 'msedge',
   showBrowser: process.env.SHOW_BROWSER === 'true',

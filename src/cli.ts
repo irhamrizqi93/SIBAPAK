@@ -54,7 +54,7 @@ async function ask(prompt: string, hidden = false): Promise<string> {
 const cmd = process.argv[2];
 try {
   if (cmd === 'login') {
-    const password = await ask('Kata sandi Bayer (tidak disimpan): ', true);
+    const password = config.password || (await ask('Kata sandi Bayer (tidak disimpan): ', true));
     await login({
       password,
       say: (message) => console.log(message),

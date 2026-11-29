@@ -118,7 +118,7 @@ export async function login(io: LoginIO): Promise<void> {
           const options = S.msProofChoice(page);
           const push = options.filter({ hasText: /approve|authenticator|notification/i }).first();
           await ((await push.count()) ? push : options.first()).click();
-        } else if (page.url().includes('concursolutions.com') && Date.now() - concurStepAt > 2_000) {
+        } else if (Date.now() - concurStepAt > 2_000) {
           concurStepAt = Date.now();
           await concurStep(page);
         }
