@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = { previewId: null, reportOk: false, busy: false };
+const state = { previewId: null, reportOk: false, busy: false, activities: [] };
 
 /** Buat elemen tanpa innerHTML supaya isi Excel tidak bisa menyuntik HTML. */
 function h(tag, props = {}, ...children) {
@@ -72,6 +72,47 @@ async function checkName() {
   hint.textContent = err ? err.message : r.changes.length ? `Akan dipakai sebagai: ${r.value}` : 'Format sesuai.';
 }
 
+/* ---- Langkah 1b: Brand / Jenis DGA / Nama Kegiatan / Actual Month ---- */
+let brandTouched = false;
+let prefixTimer;
+
+const prefixQuery = () =>
+  new URLSearchParams({ brand: $('brand').value, dga: $('dga').value, kegiatan: $('kegiatan').value, month: $('month').value });
+
+function invalidatePreview() {
+  state.previewId = null;
+  refreshButtons();
+}
+
+$('brand').addEventListener('input', () => {
+  brandTouched = $('brand').value.trim() !== '';
+});
+
+$('kegiatan').addEventListener('input', () => {
+  const hit = state.activities.find((a) => a.name.toLowerCase() === $('kegiatan').value.trim().toLowerCase());
+  if (!brandTouched) $('brand').value = hit?.brand ?? '';
+});
+
+for (const id of ['brand', 'dga', 'kegiatan', 'month']) {
+  $(id).addEventListener('input', () => {
+    invalidatePreview();
+    clearTimeout(prefixTimer);
+    prefixTimer = setTimeout(checkPrefix, 250);
+  });
+}
+
+async function checkPrefix() {
+  const r = await api(`/api/prefix?${prefixQuery()}`);
+  const { brand, dga, kegiatan, month } = r.prefix;
+  const tail = h('em', {}, '/<Tujuan Transaksi dari Excel>');
+  $('bpPreview').replaceChildren(r.value ? `${r.value}` : `${[brand, dga, kegiatan, month].map((s) => s || '...').join('/')}`, tail);
+  const hint = $('prefixHint');
+  const err = r.issues.find((i) => i.level === 'error');
+  const warn = r.issues.find((i) => i.level === 'warning');
+  hint.className = `hint ${err ? 'error' : warn ? 'warning' : ''}`;
+  hint.textContent = err ? err.message : warn ? warn.message : '';
+}
+
 /* ---- Langkah 2: Excel ---- */
 $('file').addEventListener('change', () => {
   state.previewId = null;
@@ -82,7 +123,9 @@ $('checkBtn').addEventListener('click', async () => {
   const file = $('file').files[0];
   $('previewError').hidden = true;
   try {
-    const r = await api(`/api/preview?reportName=${encodeURIComponent($('reportName').value)}`, {
+    const query = prefixQuery();
+    query.set('reportName', $('reportName').value);
+    const r = await api(`/api/preview?${query}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream' },
       body: await file.arrayBuffer(),
@@ -98,14 +141,16 @@ $('checkBtn').addEventListener('click', async () => {
   refreshButtons();
 });
 
-function renderPreview({ rows, summary, report }) {
+function renderPreview({ rows, summary, report, prefix }) {
   const reportErr = report.issues.find((i) => i.level === 'error');
+  const prefixErr = prefix.issues.find((i) => i.level === 'error');
   $('summary').hidden = $('tableWrap').hidden = false;
   $('summary').replaceChildren(
     h('span', { className: 'badge ok' }, `${summary.ok} sesuai`),
     h('span', { className: 'badge corrected' }, `${summary.corrected} dikoreksi`),
     h('span', { className: 'badge error' }, `${summary.error} error`),
     reportErr ? h('span', { className: 'msg error' }, `Report Name: ${reportErr.message}`) : '',
+    prefixErr ? h('span', { className: 'msg error' }, `Business Purpose: ${prefixErr.message}`) : '',
   );
   $('rows').replaceChildren(
     ...rows.map((r) => {
@@ -157,6 +202,12 @@ $('loginBtn').addEventListener('click', async () => {
 /* ---- Init ---- */
 const init = await api('/api/state');
 setSession(init.hasSession, init.concurUrlSet);
+state.activities = init.options.activities;
+$('kegiatanList').replaceChildren(...state.activities.map((a) => h('option', { value: a.name })));
+$('dga').append(...init.options.dga.map((d) => h('option', { value: d }, d)));
+$('month').replaceChildren(...init.options.months.map((m) => h('option', { value: m }, m)));
+$('month').value = init.options.months[new Date().getMonth()];
+checkPrefix();
 $('docs').replaceChildren(...init.supportingDocs.map((d) => h('li', {}, d)));
 init.events.forEach((e) => log(e.message, e.type));
 state.busy = init.status === 'login' || init.status === 'running';

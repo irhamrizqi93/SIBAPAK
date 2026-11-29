@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { config } from '../src/config';
 import { buildTemplate, readEntries } from '../src/excel';
-import { checkReportName, loadRules, parseAmount, parseDate, parseMonth, summarize, validateRows, type RawRow } from '../src/validate';
+import { checkPrefix, checkReportName, loadRules, parseAmount, parseDate, parseMonth, summarize, validateRows, type RawRow } from '../src/validate';
 
 const rules = loadRules(config.rulesFile);
 const now = new Date('2026-11-12T00:00:00Z');
-const base: RawRow = { row: 2, date: '09/11/2026', kegiatan: 'Vayego Festival', dga: 'Mission', purpose: 'Konsumsi', city: 'Semarang', amount: 1000000 };
-const one = (over: Partial<RawRow> = {}) => validateRows([{ ...base, ...over }], rules, now)[0]!;
+const PREFIX = 'Vayego/Mission/Vayego Festival/Nov';
+const base: RawRow = { row: 2, date: '09/11/2026', purpose: 'Konsumsi', city: 'Semarang', amount: 1000000 };
+const one = (over: Partial<RawRow> = {}, prefix = PREFIX) => validateRows([{ ...base, ...over }], rules, prefix, now)[0]!;
+const pre = (p: Parameters<typeof checkPrefix>[0]) => checkPrefix(p, rules);
 
 describe('checkReportName', () => {
   it('menerima format benar', () => {
-    const r = checkReportName('FA/CJ/Semarang/Nov 2026'.replace('Nov', 'November'));
+    const r = checkReportName('FA/CJ/Semarang/November 2026');
     expect(r.issues).toEqual([]);
     expect(r.changes).toEqual([]);
   });
@@ -52,35 +54,58 @@ describe('parser', () => {
   });
 });
 
-describe('validateRows', () => {
-  it('merakit Business Purpose dan mengisi brand dari kegiatan', () => {
-    const r = one();
-    expect(r.status).toBe('corrected');
-    expect(r.item?.businessPurpose).toBe('Vayego/Mission/Vayego Festival/Nov/Konsumsi');
-    expect(r.item?.expenseType).toBe('Trade Fairs & Exhibition / Entry Fees / Material');
-    expect(r.changes.map((c) => c.field)).toEqual(expect.arrayContaining(['brand', 'month']));
+describe('checkPrefix (kotak isian UI)', () => {
+  it('merakit Brand/DGA/Kegiatan/Month dan mengisi brand dari kegiatan', () => {
+    const r = pre({ brand: '', dga: 'Mission', kegiatan: 'Vayego Festival', month: 'Nov' });
+    expect(r.value).toBe('Vayego/Mission/Vayego Festival/Nov');
+    expect(r.changes.map((c) => c.field)).toContain('brand');
   });
-  it('baris sudah benar berstatus ok', () => {
-    const r = one({ brand: 'Vayego', month: 'Nov' });
-    expect(r.status).toBe('ok');
+  it('sudah benar tidak ada koreksi', () => {
+    const r = pre({ brand: 'Vayego', dga: 'Mission', kegiatan: 'Vayego Festival', month: 'Nov' });
+    expect(r.changes).toEqual([]);
+    expect(r.issues).toEqual([]);
   });
-  it('contoh PDF: Sept dan alias SFED dengan brand sendiri hanya warning', () => {
-    const r = one({ brand: 'Council Complete', dga: 'reg', kegiatan: 'sfed', month: 'September', purpose: 'Hadiah' });
-    expect(r.status).toBe('corrected');
-    expect(r.item?.businessPurpose).toBe('Council Complete/Reg/SFED/Sept/Hadiah');
+  it('contoh PDF: Sept, alias SFED, brand sendiri hanya warning', () => {
+    const r = pre({ brand: 'Council Complete', dga: 'reg', kegiatan: 'sfed', month: 'September' });
+    expect(r.value).toBe('Council Complete/Reg/SFED/Sept');
     expect(r.issues.some((i) => i.level === 'warning' && i.field === 'brand')).toBe(true);
+    expect(r.issues.some((i) => i.level === 'error')).toBe(false);
   });
   it('nama brand lengkap tabel dikoreksi ke brand BP', () => {
-    expect(one({ brand: 'Anakan Super Vayego' }).item?.brand).toBe('Vayego');
+    expect(pre({ brand: 'Anakan Super Vayego', dga: 'Mission', kegiatan: 'Vayego Festival', month: 'Nov' }).prefix.brand).toBe('Vayego');
   });
   it('kegiatan tidak dikenal tanpa brand = error; dengan brand = warning', () => {
-    expect(one({ kegiatan: 'Acara Baru' }).status).toBe('error');
-    const r = one({ kegiatan: 'Acara Baru', brand: 'Nativo' });
-    expect(r.status).toBe('corrected');
-    expect(r.issues[0]?.level).toBe('warning');
+    expect(pre({ dga: 'Reg', kegiatan: 'Acara Baru', month: 'Nov' }).issues.some((i) => i.field === 'brand' && i.level === 'error')).toBe(true);
+    const r = pre({ brand: 'Nativo', dga: 'Reg', kegiatan: 'Acara Baru', month: 'Nov' });
+    expect(r.value).toBe('Nativo/Reg/Acara Baru/Nov');
+    expect(r.issues.every((i) => i.level === 'warning')).toBe(true);
   });
-  it('error untuk DGA salah, nominal 0, tanggal salah, kolom wajib kosong', () => {
-    expect(one({ dga: 'Foo' }).issues.map((i) => i.field)).toContain('dga');
+  it('error: DGA salah, bulan salah, semua kosong; value kosong', () => {
+    expect(pre({ brand: 'Vayego', dga: 'Foo', kegiatan: 'Vayego Festival', month: 'Nov' }).issues.map((i) => i.field)).toContain('dga');
+    expect(pre({ brand: 'Vayego', dga: 'Reg', kegiatan: 'Vayego Festival', month: 'xyz' }).issues.map((i) => i.field)).toContain('month');
+    const empty = pre({});
+    expect(empty.value).toBe('');
+    expect(empty.issues.map((i) => i.field)).toEqual(expect.arrayContaining(['kegiatan', 'brand', 'dga', 'month']));
+  });
+  it('slash dalam segmen diganti agar format tidak rusak', () => {
+    expect(pre({ brand: 'A/B', dga: 'Reg', kegiatan: 'Vayego Festival', month: 'Nov' }).value).toBe('A-B/Reg/Vayego Festival/Nov');
+  });
+});
+
+describe('validateRows (dari Excel)', () => {
+  it('Business Purpose = prefix UI + tujuan dari Excel', () => {
+    const r = one();
+    expect(r.status).toBe('ok');
+    expect(r.item?.businessPurpose).toBe('Vayego/Mission/Vayego Festival/Nov/Konsumsi');
+    expect(r.item?.expenseType).toBe('Trade Fairs & Exhibition / Entry Fees / Material');
+  });
+  it('normalisasi nominal dan kota', () => {
+    const r = one({ amount: 'Rp 1.500.000', city: 'semarang' });
+    expect(r.status).toBe('corrected');
+    expect(r.item?.amount).toBe(1500000);
+    expect(r.item?.city).toBe('Semarang');
+  });
+  it('error untuk nominal 0, tanggal salah, kolom wajib kosong', () => {
     expect(one({ amount: 0 }).issues.map((i) => i.field)).toContain('amount');
     expect(one({ date: 'bukan tanggal' }).issues.map((i) => i.field)).toContain('date');
     const empty = one({ purpose: '', city: '' });
@@ -92,17 +117,15 @@ describe('validateRows', () => {
     expect(r.issues.some((i) => i.level === 'warning' && i.field === 'date')).toBe(true);
     expect(r.status).not.toBe('error');
   });
-  it('slash di tujuan diganti agar format tidak rusak', () => {
-    expect(one({ purpose: 'Konsumsi / Snack' }).item?.businessPurpose).toBe('Vayego/Mission/Vayego Festival/Nov/Konsumsi-Snack');
+  it('slash di tujuan diganti', () => {
+    expect(one({ purpose: 'Konsumsi / Snack' }).item?.businessPurpose).toBe(`${PREFIX}/Konsumsi-Snack`);
   });
-  it('satu kegiatan hanya satu brand', () => {
-    const res = validateRows([{ ...base, row: 2 }, { ...base, row: 3, brand: 'Ricestar Xtra' }], rules, now);
-    expect(res[1]?.status).toBe('error');
-    expect(summarize(res).canRun).toBe(false);
+  it('prefix kosong: item tetap divalidasi tetapi tanpa Business Purpose', () => {
+    expect(one({}, '').item?.businessPurpose).toBe('');
   });
   it('summarize', () => {
     expect(summarize([]).canRun).toBe(false);
-    expect(summarize(validateRows([base], rules, now)).canRun).toBe(true);
+    expect(summarize(validateRows([base], rules, PREFIX, now)).canRun).toBe(true);
   });
 });
 
@@ -112,15 +135,15 @@ describe('excel', () => {
     expect(await readEntries(tpl)).toEqual([]);
 
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(tpl as unknown as Parameters<typeof wb.xlsx.load>[0]);
+    await wb.xlsx.load(tpl as unknown as ArrayBuffer);
     const ws = wb.getWorksheet('Entries')!;
-    ws.addRow([new Date('2026-11-09T00:00:00Z'), 'vayego festival', '', 'mission', '', 'Konsumsi', '', 'semarang', 'Rp 1.500.000', '']);
-    ws.addRow([]);
+    ['Konsumsi', 'Warung A', 'semarang', 'Rp 1.500.000'].forEach((v, i) => (ws.getCell(2, i + 2).value = v));
+    ws.getCell(2, 1).value = new Date('2026-11-09T00:00:00Z');
     const buf = Buffer.from(await wb.xlsx.writeBuffer());
 
     const rows = await readEntries(buf);
     expect(rows).toHaveLength(1);
-    const res = validateRows(rows, rules, now)[0]!;
+    const res = validateRows(rows, rules, PREFIX, now)[0]!;
     expect(res.item?.businessPurpose).toBe('Vayego/Mission/Vayego Festival/Nov/Konsumsi');
     expect(res.item?.amount).toBe(1500000);
     expect(res.item?.city).toBe('Semarang');

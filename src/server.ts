@@ -5,7 +5,7 @@ import { config } from './config';
 import { hasSession } from './concur/session';
 import { buildTemplate, readEntries } from './excel';
 import { getState, isBusy, startLogin, startRun, subscribe } from './run';
-import { checkReportName, loadRules, summarize, validateRows, type Item } from './validate';
+import { checkPrefix, checkReportName, loadRules, MONTH_LABEL, summarize, validateRows, type Item, type Prefix } from './validate';
 
 const rules = loadRules(config.rulesFile);
 const app = Fastify({ logger: false, bodyLimit: 10 * 1024 * 1024 });
@@ -26,6 +26,11 @@ app.get('/api/state', async () => ({
   hasSession: hasSession(),
   concurUrlSet: Boolean(config.concurUrl),
   supportingDocs: rules.supportingDocs,
+  options: {
+    activities: rules.activities.map((a) => ({ name: a.name, brand: a.brand })),
+    dga: Object.keys(rules.dga),
+    months: MONTH_LABEL,
+  },
 }));
 
 app.get('/api/template', async (_req, reply) =>
@@ -37,20 +42,25 @@ app.get('/api/template', async (_req, reply) =>
 
 app.get<{ Querystring: { name?: string } }>('/api/report-name', async (req) => checkReportName(req.query.name ?? ''));
 
-app.post<{ Querystring: { reportName?: string }; Body: Buffer }>('/api/preview', async (req, reply) => {
+type PrefixQuery = Partial<Record<keyof Prefix, string>>;
+
+app.get<{ Querystring: PrefixQuery }>('/api/prefix', async (req) => checkPrefix(req.query, rules));
+
+app.post<{ Querystring: PrefixQuery & { reportName?: string }; Body: Buffer }>('/api/preview', async (req, reply) => {
   const report = checkReportName(req.query.reportName ?? '');
+  const prefix = checkPrefix(req.query, rules);
   let rows;
   try {
     rows = await readEntries(req.body);
   } catch (err) {
     return reply.code(400).send({ error: err instanceof Error ? err.message : 'File Excel tidak bisa dibaca.' });
   }
-  const results = validateRows(rows, rules);
+  const results = validateRows(rows, rules, prefix.value);
   const summary = summarize(results);
-  const reportOk = !report.issues.some((i) => i.level === 'error');
-  const canRun = summary.canRun && reportOk;
+  const hasError = (c: { issues: { level: string }[] }) => c.issues.some((i) => i.level === 'error');
+  const canRun = summary.canRun && !hasError(report) && !hasError(prefix);
   lastPreview = canRun ? { id: randomUUID(), reportName: report.value, items: results.map((r) => r.item!) } : null;
-  return { id: lastPreview?.id ?? null, report, rows: results, summary, canRun };
+  return { id: lastPreview?.id ?? null, report, prefix, rows: results, summary, canRun };
 });
 
 app.post<{ Body: { id?: string; showBrowser?: boolean; dryRun?: boolean } }>('/api/run', async (req, reply) => {

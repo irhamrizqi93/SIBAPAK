@@ -8,7 +8,7 @@ import type { Item } from '../src/validate';
 
 const mock = pathToFileURL(path.join(ROOT, 'tests', 'fixtures', 'mock-concur.html')).href;
 const item = (over: Partial<Item> = {}): Item => ({
-  date: '2026-11-09', brand: 'Vayego', dga: 'Mission', kegiatan: 'Vayego Festival', month: 'Nov', purpose: 'Konsumsi',
+  date: '2026-11-09', purpose: 'Konsumsi',
   vendor: 'Warung A', city: 'Semarang', amount: 1500000, currency: 'IDR',
   expenseType: 'Trade Fairs & Exhibition / Entry Fees / Material',
   businessPurpose: 'Vayego/Mission/Vayego Festival/Nov/Konsumsi', ...over,

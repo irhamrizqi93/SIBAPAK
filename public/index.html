@@ -20,9 +20,29 @@
 
   <main>
     <section class="card">
-      <h2><span class="num">1</span> Report Name</h2>
-      <input id="reportName" type="text" placeholder="FA/CJ/Semarang/November 2026" autocomplete="off" />
+      <h2><span class="num">1</span> Report Name dan Business Purpose</h2>
+      <label class="field">Report Name
+        <input id="reportName" type="text" placeholder="FA/CJ/Semarang/November 2026" autocomplete="off" />
+      </label>
       <div id="reportHint" class="hint"></div>
+
+      <div class="bp">
+        <label class="field">Brand
+          <input id="brand" type="text" placeholder="otomatis dari kegiatan" autocomplete="off" />
+        </label>
+        <label class="field">Jenis DGA
+          <select id="dga"><option value="">Pilih...</option></select>
+        </label>
+        <label class="field">Nama Kegiatan
+          <input id="kegiatan" type="text" list="kegiatanList" placeholder="mis. Vayego Festival" autocomplete="off" />
+          <datalist id="kegiatanList"></datalist>
+        </label>
+        <label class="field">Actual Month
+          <select id="month"></select>
+        </label>
+      </div>
+      <div id="bpPreview" class="bp-preview"></div>
+      <div id="prefixHint" class="hint"></div>
     </section>
 
     <section class="card">

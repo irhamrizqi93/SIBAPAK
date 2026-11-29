@@ -22,10 +22,6 @@ export interface Rules {
 export interface RawRow {
   row: number; // nomor baris di Excel
   date?: unknown;
-  brand?: unknown;
-  dga?: unknown;
-  kegiatan?: unknown;
-  month?: unknown;
   purpose?: unknown;
   vendor?: unknown;
   city?: unknown;
@@ -33,12 +29,19 @@ export interface RawRow {
   currency?: unknown;
 }
 
-export interface Item {
-  date: string; // YYYY-MM-DD
+/** Bagian tetap Business Purpose per run, diisi di UI: Brand/Jenis DGA/Nama Kegiatan/Actual Month. */
+export interface Prefix {
   brand: string;
   dga: string;
   kegiatan: string;
   month: string;
+}
+export interface PrefixCheck extends FieldCheck {
+  prefix: Prefix;
+}
+
+export interface Item {
+  date: string; // YYYY-MM-DD
   purpose: string;
   vendor: string;
   city: string;
@@ -77,7 +80,7 @@ export function loadRules(file: string): Rules {
 
 /* ---------- Helpers ---------- */
 
-const MONTH_LABEL = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+export const MONTH_LABEL = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
 const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTH_ID = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
 
@@ -178,15 +181,77 @@ export function checkReportName(input: string): FieldCheck {
   return { value, changes, issues };
 }
 
-/* ---------- Rows ---------- */
+/* ---------- Prefix Business Purpose (diisi di UI) ---------- */
 
-export function validateRows(rows: RawRow[], rules: Rules, now: Date = new Date()): RowResult[] {
-  const results = rows.map((r) => validateRow(r, rules, now));
-  crossCheckBrandPerActivity(results);
-  return results;
+export function checkPrefix(input: Partial<Record<keyof Prefix, unknown>>, rules: Rules): PrefixCheck {
+  const changes: Change[] = [];
+  const issues: Issue[] = [];
+  const err = (field: string, message: string) => issues.push({ level: 'error', field, message });
+  const warn = (field: string, message: string) => issues.push({ level: 'warning', field, message });
+  const set = (field: string, from: string, to: string): string => {
+    if (from !== to) changes.push({ field, from, to });
+    return to;
+  };
+
+  // Nama kegiatan -> acuan brand
+  const kegiatanIn = str(input.kegiatan);
+  let kegiatan = kegiatanIn;
+  let activity: Activity | undefined;
+  if (!kegiatanIn) err('kegiatan', 'Nama kegiatan wajib diisi.');
+  else {
+    const k = key(kegiatanIn);
+    for (const a of rules.activities) {
+      const hit = [a.name, ...(a.aliases ?? [])].find((n) => key(n) === k);
+      if (hit) {
+        activity = a;
+        kegiatan = set('kegiatan', kegiatanIn, hit);
+        break;
+      }
+    }
+    if (!activity) warn('kegiatan', `"${kegiatanIn}" tidak ada di tabel kegiatan; brand tidak bisa diisi otomatis.`);
+  }
+
+  // Brand (1 brand per kegiatan)
+  const brandIn = str(input.brand);
+  let brand = brandIn;
+  const refBrand = activity?.brand ?? null;
+  if (refBrand) {
+    const matches = (b: string) => key(b) === key(refBrand) || (activity?.brandAliases ?? []).some((x) => key(x) === key(b));
+    if (!brandIn || matches(brandIn)) brand = set('brand', brandIn, refBrand);
+    else warn('brand', `Brand "${brandIn}" berbeda dari acuan tabel untuk ${activity!.name} ("${refBrand}"). Nilai Anda dipakai.`);
+  } else if (!brandIn) err('brand', 'Brand wajib diisi (tidak bisa diturunkan dari kegiatan).');
+  else brand = set('brand', brandIn, titleCaseIfUniform(brandIn));
+
+  // Jenis DGA
+  const dgaIn = str(input.dga);
+  let dga = dgaIn;
+  const dgaHit = Object.entries(rules.dga).find(([canon, aliases]) => [canon, ...aliases].some((n) => key(n) === key(dgaIn)));
+  if (!dgaIn) err('dga', `Jenis DGA wajib dipilih (${Object.keys(rules.dga).join(', ')}).`);
+  else if (!dgaHit) err('dga', `Jenis DGA "${dgaIn}" tidak valid. Pilih: ${Object.keys(rules.dga).join(', ')}.`);
+  else dga = set('dga', dgaIn, dgaHit[0]);
+
+  // Actual month
+  const monthIn = str(input.month);
+  let month = monthIn;
+  const mi = monthIn ? parseMonth(monthIn) : null;
+  if (!monthIn) err('month', 'Actual Month wajib dipilih.');
+  else if (mi == null) err('month', `Bulan "${monthIn}" tidak dikenali.`);
+  else month = set('month', monthIn, MONTH_LABEL[mi]!);
+
+  const prefix: Prefix = { brand, dga, kegiatan, month };
+  const hasError = issues.some((i) => i.level === 'error');
+  const value = hasError ? '' : [brand, dga, kegiatan, month].map((s) => s.replace(/\//g, '-')).join('/');
+  return { value, prefix, changes, issues };
 }
 
-function validateRow(r: RawRow, rules: Rules, now: Date): RowResult {
+/* ---------- Rows (dari Excel) ---------- */
+
+/** `prefix` = hasil checkPrefix().value; kosong jika prefix belum valid (item tetap divalidasi). */
+export function validateRows(rows: RawRow[], rules: Rules, prefix: string, now: Date = new Date()): RowResult[] {
+  return rows.map((r) => validateRow(r, rules, prefix, now));
+}
+
+function validateRow(r: RawRow, rules: Rules, prefix: string, now: Date): RowResult {
   const changes: Change[] = [];
   const issues: Issue[] = [];
   const err = (field: string, message: string) => issues.push({ level: 'error', field, message });
@@ -205,56 +270,7 @@ function validateRow(r: RawRow, rules: Rules, now: Date): RowResult {
     else if (diffDays > rules.maxSubmitDays) warn('date', `Nota lebih dari ${rules.maxSubmitDays} hari lalu; settlement maksimal ${rules.maxSubmitDays} hari setelah kegiatan.`);
   }
 
-  // Kegiatan -> acuan brand
-  const kegiatanIn = str(r.kegiatan);
-  let kegiatan = kegiatanIn;
-  let activity: Activity | undefined;
-  if (!kegiatanIn) err('kegiatan', 'Nama kegiatan wajib diisi.');
-  else {
-    const k = key(kegiatanIn);
-    for (const a of rules.activities) {
-      const hit = [a.name, ...(a.aliases ?? [])].find((n) => key(n) === k);
-      if (hit) {
-        activity = a;
-        kegiatan = set('kegiatan', kegiatanIn, hit);
-        break;
-      }
-    }
-    if (!activity) warn('kegiatan', `"${kegiatanIn}" tidak ada di tabel kegiatan; brand tidak bisa diisi otomatis.`);
-  }
-
-  // Brand (1 brand per kegiatan)
-  const brandIn = str(r.brand);
-  let brand = brandIn;
-  const refBrand = activity?.brand ?? null;
-  if (refBrand) {
-    const matches = (b: string) => key(b) === key(refBrand) || (activity?.brandAliases ?? []).some((x) => key(x) === key(b));
-    if (!brandIn || matches(brandIn)) brand = set('brand', brandIn, refBrand);
-    else warn('brand', `Brand "${brandIn}" berbeda dari acuan tabel untuk ${activity!.name} ("${refBrand}"). Nilai Anda dipakai.`);
-  } else if (!brandIn) err('brand', 'Brand wajib diisi (tidak bisa diturunkan dari kegiatan).');
-  else brand = set('brand', brandIn, titleCaseIfUniform(brandIn));
-
-  // Jenis DGA
-  const dgaIn = str(r.dga);
-  let dga = dgaIn;
-  const dgaHit = Object.entries(rules.dga).find(([canon, aliases]) => [canon, ...aliases].some((n) => key(n) === key(dgaIn)));
-  if (!dgaIn) err('dga', `Jenis DGA wajib diisi (${Object.keys(rules.dga).join(', ')}).`);
-  else if (!dgaHit) err('dga', `Jenis DGA "${dgaIn}" tidak valid. Pilih: ${Object.keys(rules.dga).join(', ')}.`);
-  else dga = set('dga', dgaIn, dgaHit[0]);
-
-  // Actual month (default dari tanggal nota)
-  const monthIn = str(r.month);
-  let month = monthIn;
-  if (!monthIn) {
-    if (date) month = set('month', '', MONTH_LABEL[Number(date.slice(5, 7)) - 1]!);
-    else err('month', 'Bulan aktual kosong dan tidak bisa diturunkan dari tanggal.');
-  } else {
-    const mi = parseMonth(monthIn);
-    if (mi == null) err('month', `Bulan "${monthIn}" tidak dikenali.`);
-    else month = set('month', monthIn, MONTH_LABEL[mi]!);
-  }
-
-  // Tujuan transaksi; "/" dipisah-pisah di Business Purpose sehingga tidak boleh ada di segmen
+  // Tujuan transaksi; "/" memisahkan segmen Business Purpose sehingga tidak boleh ada di dalamnya
   const purposeIn = str(r.purpose);
   let purpose = purposeIn;
   if (!purposeIn) err('purpose', 'Tujuan transaksi wajib diisi (mis. Konsumsi, Sewa Tenda).');
@@ -286,39 +302,17 @@ function validateRow(r: RawRow, rules: Rules, now: Date): RowResult {
     }
   }
 
-  const vendor = str(r.vendor);
-
-  let businessPurpose = '';
-  if (brand && dga && kegiatan && month && purpose) {
-    businessPurpose = [brand, dga, kegiatan, month, purpose].map((s) => s.replace(/\//g, '-')).join('/');
-    if (businessPurpose.length > 500) err('purpose', 'Business Purpose melebihi 500 karakter.');
-  }
+  const businessPurpose = prefix && purpose ? `${prefix}/${purpose}` : '';
+  if (businessPurpose.length > 500) err('purpose', 'Business Purpose melebihi 500 karakter.');
 
   const hasError = issues.some((i) => i.level === 'error');
   return {
     row: r.row,
     status: hasError ? 'error' : changes.length ? 'corrected' : 'ok',
-    item: hasError ? null : { date: date!, brand, dga, kegiatan, month, purpose, vendor, city, amount, currency, expenseType: rules.expenseType, businessPurpose },
+    item: hasError ? null : { date: date!, purpose, vendor: str(r.vendor), city, amount, currency, expenseType: rules.expenseType, businessPurpose },
     changes,
     issues,
   };
-}
-
-/** Aturan: satu brand per kegiatan. Baris yang menyimpang dari baris pertama ditandai error. */
-function crossCheckBrandPerActivity(results: RowResult[]): void {
-  const first = new Map<string, string>();
-  for (const res of results) {
-    if (!res.item) continue;
-    const k = key(res.item.kegiatan);
-    const b = key(res.item.brand);
-    const seen = first.get(k);
-    if (seen === undefined) first.set(k, b);
-    else if (seen !== b) {
-      res.issues.push({ level: 'error', field: 'brand', message: `Satu kegiatan hanya boleh 1 brand, tetapi baris lain memakai brand berbeda untuk "${res.item.kegiatan}".` });
-      res.status = 'error';
-      res.item = null;
-    }
-  }
 }
 
 export interface Summary {

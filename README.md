@@ -18,8 +18,8 @@ npm start                   # buka http://127.0.0.1:3000
 ```
 
 1. Klik **Login SSO** (sekali). Browser terbuka, selesaikan SSO/MFA sampai home Concur. Sesi tersimpan.
-2. Isi **Report Name**, contoh `FA/CJ/Semarang/November 2026`.
-3. **Download template**, isi, upload, klik **Periksa**. Perbaiki baris `error`; baris `dikoreksi` menampilkan before dan after.
+2. Isi **Report Name**, contoh `FA/CJ/Semarang/November 2026`, lalu kotak **Brand / Jenis DGA / Nama Kegiatan / Actual Month**. Brand terisi otomatis dari kegiatan. Kotak ini membentuk awal Business Purpose untuk semua item, contoh `Vayego/Mission/Vayego Festival/Sept`.
+3. **Download template**, isi per item (Tanggal Nota, **Tujuan Transaksi**, Vendor, Kota, Nominal), upload, klik **Periksa**. Business Purpose di Concur = kotak di atas + `/` + Tujuan Transaksi dari Excel. Perbaiki baris `error`; baris `dikoreksi` menampilkan before dan after.
 4. **Jalankan**. Coba **Dry run** dulu (mengisi item pertama tanpa menyimpan) dan **Tampilkan browser** untuk melihat prosesnya.
 5. Buka Concur, review, upload dokumen pendukung, lalu Submit manual.
 
@@ -33,10 +33,10 @@ Sumber: `Document/Regulasi 2026/Concur SFA Reporting 2026-2027 way forwards.pdf`
 |---|---|
 | Report name `FA/Squad/Territory/Bulan Tahun` | Dinormalisasi (huruf besar/kecil, spasi, bulan Indonesia); salah format = error |
 | Expense Type `Trade Fairs & Exhibition / Entry Fees / Material` | Otomatis |
-| Business Purpose `Brand/Jenis DGA/Nama Kegiatan/Actual Month/Tujuan` | Dirakit dari kolom terpisah |
-| Jenis DGA: Reg, Mission, Comm | Alias dikoreksi; lainnya error |
-| Brand diturunkan dari kegiatan; 1 brand per kegiatan | Kosong diisi otomatis; beda dari acuan = warning (nilai kamu dipakai); beda antar baris satu kegiatan = error |
-| Actual Month | Kosong diambil dari Tanggal Nota; "September" jadi `Sept` |
+| Business Purpose `Brand/Jenis DGA/Nama Kegiatan/Actual Month/Tujuan` | Empat bagian pertama dari kotak di UI, `Tujuan` dari Excel |
+| Jenis DGA: Reg, Mission, Comm | Dropdown; alias dikoreksi; lainnya error |
+| Brand diturunkan dari kegiatan; 1 brand per kegiatan | Kosong diisi otomatis; beda dari acuan tabel = warning (nilai kamu dipakai). Satu run = satu kegiatan, jadi otomatis 1 brand |
+| Actual Month | Dropdown (default bulan berjalan); "September" jadi `Sept` |
 | Tanggal, Nominal | `dd/mm/yyyy`, serial Excel, `Rp 1.000.000`, dll. dinormalisasi |
 | Settlement maksimal 14 hari | Warning, tidak memblokir |
 | Allocate cost center | Tidak dilakukan |
@@ -57,7 +57,7 @@ Jika gagal saat Run, screenshot disimpan di `.data/screens/`.
 
 ```
 rules/kegiatan.json     aturan sebagai data (tabel kegiatan-brand, DGA, batas hari)
-src/validate.ts         validasi + auto-correct (tanpa dependensi, mudah dites)
+src/validate.ts         validasi + auto-correct: report name, prefix Business Purpose, baris Excel
 src/excel.ts            baca Excel + buat template dari rules
 src/concur/             session (login), selectors, flow (isi form)
 src/run.ts              orkestrasi + event progres
