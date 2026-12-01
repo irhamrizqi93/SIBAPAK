@@ -99,8 +99,8 @@ describe('checkPrefix (kotak isian UI)', () => {
     expect(r.value).toBe('Nativo/Reg/Acara Baru/Nov');
     expect(r.issues.every((i) => i.level === 'warning')).toBe(true);
   });
-  it('error: DGA salah, bulan salah, semua kosong; value kosong', () => {
-    expect(pre({ brand: 'Vayego', dga: 'Foo', kegiatan: 'Vayego Festival', month: 'Nov' }).issues.map((i) => i.field)).toContain('dga');
+  it('DGA free text diterima; error hanya jika kosong / bulan salah', () => {
+    expect(pre({ brand: 'Vayego', dga: 'blf', kegiatan: 'Vayego Festival', month: 'Nov' }).value).toBe('Vayego/blf/Vayego Festival/Nov');
     expect(pre({ brand: 'Vayego', dga: 'Reg', kegiatan: 'Vayego Festival', month: 'xyz' }).issues.map((i) => i.field)).toContain('month');
     const empty = pre({});
     expect(empty.value).toBe('');

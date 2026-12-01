@@ -38,7 +38,7 @@ Jendela aplikasi harus tetap terbuka selama dipakai. Menutupnya akan menghentika
 
 Langkah di aplikasi:
 
-1. Klik **Masuk ke Concur** (sekali, selesaikan login di jendela yang terbuka).
+1. Klik **Login** (sekali, selesaikan login di jendela yang terbuka).
 2. Isi nama laporan, brand, jenis DGA, nama kegiatan, dan bulan kegiatan.
 3. Unduh template Excel, isi, unggah, lalu klik **Cek file**.
 4. Klik **Mulai isi Concur**. Gunakan opsi coba dulu untuk percobaan tanpa menyimpan.

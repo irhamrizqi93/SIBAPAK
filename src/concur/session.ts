@@ -9,7 +9,7 @@ const HOME_TIMEOUT_MS = 30_000;
 
 export class SessionExpiredError extends Error {
   constructor() {
-    super('Anda belum masuk atau sesi sudah habis. Klik "Masuk ke Concur", lalu coba lagi.');
+    super('Anda belum masuk atau sesi sudah habis. Klik Login, lalu coba lagi.');
     this.name = 'SessionExpiredError';
   }
 }

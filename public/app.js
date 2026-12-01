@@ -26,7 +26,7 @@ function refreshButtons() {
 
 function setSession(hasSession, concurUrlSet = true) {
   const pill = $('sessionPill');
-  pill.textContent = !concurUrlSet ? 'Alamat Concur belum diatur (lihat README)' : hasSession ? 'Sudah masuk' : 'Belum masuk';
+  pill.textContent = !concurUrlSet ? 'Alamat Concur belum diatur (lihat README)' : hasSession ? 'Aktif' : 'Belum';
   pill.className = `pill ${concurUrlSet && hasSession ? 'ok' : 'warn'}`;
 }
 

@@ -210,14 +210,13 @@ export function checkPrefix(input: Partial<Record<keyof Prefix, unknown>>, rules
   } else if (!brandIn) err('brand', 'Brand wajib diisi (kegiatan ini tidak punya brand acuan).');
   else brand = set('brand', brandIn, titleCaseIfUniform(brandIn));
 
-  // Jenis DGA
+  // Jenis DGA — free text; alias di rules hanya normalisasi jika cocok
   const dgaIn = str(input.dga);
   let dga = dgaIn;
   const dgaHit = Object.entries(rules.dga).find(([canon, aliases]) => [canon, ...aliases].some((n) => key(n) === key(dgaIn)));
-  const dgaList = Object.keys(rules.dga).join(', ');
-  if (!dgaIn) err('dga', `Jenis DGA wajib diisi (${dgaList}).`);
-  else if (!dgaHit) err('dga', `Jenis DGA "${dgaIn}" tidak dikenal. Isi salah satu: ${dgaList}.`);
-  else dga = set('dga', dgaIn, dgaHit[0]);
+  if (!dgaIn) err('dga', 'Jenis DGA wajib diisi.');
+  else if (dgaHit) dga = set('dga', dgaIn, dgaHit[0]);
+  else dga = dgaIn;
 
   // Actual month
   const monthIn = str(input.month);
