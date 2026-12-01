@@ -12,6 +12,7 @@
     "login": "tsx src/cli.ts login",
     "explore": "tsx src/cli.ts explore",
     "setup": "playwright-core install chromium",
+    "check": "node scripts/check.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

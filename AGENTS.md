@@ -23,10 +23,20 @@ Aplikasi lokal: isi laporan Kegiatan di SAP Concur dari file Excel, berhenti di 
 | `Document/Regulasi 2026/` | PDF aturan Concur (halaman 6-10 untuk Kegiatan) |
 | `Document/session/` | Log sesi pengembangan. **Gitignored**, bukan untuk README |
 
+## Setelah clone
+
+1. `npm install`
+2. `npm run check` (Node, file inti, `.env` / `CONCUR_URL`, deteksi Edge)
+3. Salin `.env.example` → `.env`, isi `CONCUR_URL` (username/password opsional)
+4. `npm test` lalu `npm start` (atau double-klik `Mulai Concur Automation.bat`)
+
+`npm run check` dan harness tes mock **bukan** pencatat `Document/session/` — setelah sesi Concur asli, agent tetap update session + `progress.md` sendiri.
+
 ## Perintah
 
 - `npm start`: jalankan server di `http://127.0.0.1:3000`
 - `npm run login`: login sekali dari terminal
+- `npm run check`: cek prasyarat setelah clone / sebelum jalan
 - `npm test`: semua tes (membutuhkan Edge; tes browser dilewati jika tidak ada)
 - `npm run typecheck`: cek tipe TypeScript
 

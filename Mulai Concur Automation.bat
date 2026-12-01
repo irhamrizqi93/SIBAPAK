@@ -10,11 +10,36 @@ if errorlevel 1 (
   exit /b 1
 )
 
+for /f "tokens=1 delims=v" %%a in ('node -v') do set NODEVER=%%a
+for /f "tokens=1,2 delims=." %%a in ("%NODEVER%") do (
+  set NODEMAJOR=%%a
+  set NODEMINOR=%%b
+)
+if %NODEMAJOR% LSS 20 (
+  echo Node.js 20.12 atau lebih baru diperlukan. Versi sekarang: %NODEVER%
+  echo Unduh LTS dari https://nodejs.org lalu jalankan file ini lagi.
+  pause
+  exit /b 1
+)
+if %NODEMAJOR% EQU 20 if %NODEMINOR% LSS 12 (
+  echo Node.js 20.12 atau lebih baru diperlukan. Versi sekarang: %NODEVER%
+  echo Unduh LTS dari https://nodejs.org lalu jalankan file ini lagi.
+  pause
+  exit /b 1
+)
+
 if not exist node_modules (
   echo Pertama kali dijalankan: memasang paket, mohon tunggu...
   call npm install
   if errorlevel 1 (
     echo Gagal memasang paket. Periksa koneksi internet lalu coba lagi.
+    pause
+    exit /b 1
+  )
+  echo Memeriksa prasyarat...
+  call npm run check
+  if errorlevel 1 (
+    echo Ada yang belum siap. Perbaiki pesan di atas lalu jalankan file ini lagi.
     pause
     exit /b 1
   )

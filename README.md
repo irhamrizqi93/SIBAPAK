@@ -5,15 +5,16 @@ Aplikasi lokal untuk mengisi laporan Concur jenis Kegiatan (Trade Fairs & Exhibi
 ## Prasyarat
 
 - Node.js 20.12 atau lebih baru
-- Microsoft Edge
-- Akses Concur Bayer
+- Microsoft Edge (atau Chromium lewat `npm run setup`)
+- Akses Concur
 
 ## Instalasi
 
 ```bash
-git clone <url-repo>
-cd concur-automation
+git clone https://github.com/irhamrizqi93/SIBAPAK.git
+cd SIBAPAK
 npm install
+npm run check
 cp .env.example .env
 ```
 
@@ -24,13 +25,15 @@ Isi file `.env`:
 | Variabel | Keterangan |
 |---|---|
 | `CONCUR_URL` | Alamat halaman utama Concur (wajib) |
+| `CONCUR_USERNAME` | Akun login (opsional) |
+| `CONCUR_PASSWORD` | Kata sandi (opsional; boleh dikosongkan dan diisi saat login) |
 | `PORT` | Port aplikasi, default `3000` |
 | `BROWSER_CHANNEL` | `msedge` (default), `chrome`, atau `chromium` |
 | `SHOW_BROWSER` | `true` untuk menampilkan browser saat berjalan |
 
 ## Penggunaan
 
-Cara termudah: double-klik **Mulai Concur Automation.bat**. File ini memasang paket saat pertama kali dan membuka halaman aplikasi otomatis.
+Cara termudah: double-klik **Mulai Concur Automation.bat**. File ini memasang paket saat pertama kali, memeriksa prasyarat, dan membuka halaman aplikasi.
 
 Atau dari terminal: `npm start`, lalu buka http://127.0.0.1:3000.
 
@@ -47,6 +50,7 @@ Langkah di aplikasi:
 ## Pengujian
 
 ```bash
+npm run check
 npm test
 npm run typecheck
 ```
@@ -56,12 +60,14 @@ npm run typecheck
 - Aturan pelaporan: `Document/Regulasi 2026/`
 - Aturan validasi (data): `rules/kegiatan.json`
 - Tampilan Concur (acuan): `Document/UIUX Concur Init/`
+- Kontribusi: `CONTRIBUTING.md`
 
 ## Keamanan
 
-- Tidak ada kata sandi yang disimpan. Sesi login disimpan lokal di `.data/`.
-- Jangan commit `.env` dan `.data/` (sudah di `.gitignore`).
+- Kata sandi opsional di `.env` lokal saja. Jangan commit `.env`.
+- Sesi login disimpan lokal di `.data/` (gitignored).
+- Server hanya di `127.0.0.1`.
 
 ## Pemilik
 
-TODO: isi nama tim pemilik repository.
+Repository pribadi: [irhamrizqi93/SIBAPAK](https://github.com/irhamrizqi93/SIBAPAK).
