@@ -18,7 +18,7 @@ Aplikasi lokal: isi laporan Kegiatan di SAP Concur dari file Excel, berhenti di 
 | `rules/kegiatan.json` | Aturan Kegiatan: jenis DGA, daftar kegiatan dan brand, mata uang, batas hari |
 | `public/` | UI (HTML, JS, CSS tanpa framework). Elemen dibuat dengan DOM, bukan innerHTML |
 | `tests/` | Tes validasi, tes flow dan login terhadap mock (`fixtures/`). Tidak menyentuh Concur asli |
-| `Mulai Concur Automation.bat` | Launcher Windows (cek Node, `npm install`, buat `.env`, jalankan server) |
+| `start automate.bat` | Launcher Windows (cek Node, `npm install`, buat `.env`, jalankan server) |
 | `Document/UIUX Concur Init/` | Screenshot UI Concur (referensi awal; UI sekarang sudah berubah sebagian) |
 | `Document/Regulasi 2026/` | PDF aturan Concur (halaman 6-10 untuk Kegiatan) |
 | `Document/session/` | Log sesi pengembangan. **Gitignored**, bukan untuk README |
@@ -28,7 +28,7 @@ Aplikasi lokal: isi laporan Kegiatan di SAP Concur dari file Excel, berhenti di 
 1. `npm install`
 2. `npm run check` (Node, file inti, `.env` / `CONCUR_URL`, deteksi Edge)
 3. Salin `.env.example` → `.env`, isi `CONCUR_URL` (username/password opsional)
-4. `npm test` lalu `npm start` (atau double-klik `Mulai Concur Automation.bat`)
+4. `npm test` lalu `npm start` (atau double-klik `start automate.bat`)
 
 `npm run check` dan harness tes mock **bukan** pencatat `Document/session/` — setelah sesi Concur asli, agent tetap update session + `progress.md` sendiri.
 

@@ -34,7 +34,7 @@ Isi file `.env`:
 
 ## Penggunaan
 
-Cara termudah: double-klik **Mulai Concur Automation.bat**. File ini memasang paket saat pertama kali, memeriksa prasyarat, dan membuka halaman aplikasi.
+Cara termudah: double-klik **start automate.bat**. File ini memasang paket saat pertama kali, memeriksa prasyarat, dan membuka halaman aplikasi.
 
 Atau dari terminal: `npm start`, lalu buka http://127.0.0.1:3000.
 
