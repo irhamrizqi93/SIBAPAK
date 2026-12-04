@@ -232,7 +232,7 @@ async function startLogin(password = '') {
 }
 
 $('loginBtn').addEventListener('click', () => {
-  if (state.passwordInEnv) return startLogin(); // kata sandi diambil dari file .env
+  if (state.ssoLogin || state.passwordInEnv) return startLogin(); // SSO: tanpa dialog; atau kata sandi dari .env
   $('password').value = '';
   $('loginDlg').showModal();
   $('password').focus();
@@ -262,6 +262,7 @@ $('codeForm').addEventListener('submit', async (e) => {
 /* ---- Init ---- */
 const init = await api('/api/state');
 state.passwordInEnv = init.passwordInEnv;
+state.ssoLogin = init.ssoLogin;
 setSession(init.hasSession, init.concurUrlSet);
 state.activities = init.options.activities;
 $('month').replaceChildren(...init.options.months.map((m) => h('option', { value: m }, m)));

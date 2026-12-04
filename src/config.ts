@@ -16,6 +16,8 @@ export const config = {
   concurUrl: process.env.CONCUR_URL?.trim() ?? '',
   username: process.env.CONCUR_USERNAME?.trim() ?? '',
   password: process.env.CONCUR_PASSWORD ?? '',
+  /** true = login SSO di jendela Edge (tanpa kata sandi di app). */
+  ssoLogin: process.env.SSO_LOGIN === 'true',
   port: Number(process.env.PORT ?? 3000),
   channel: process.env.BROWSER_CHANNEL?.trim() || 'msedge',
   showBrowser: process.env.SHOW_BROWSER === 'true',

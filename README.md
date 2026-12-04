@@ -27,6 +27,7 @@ Isi file `.env`:
 | `CONCUR_URL` | Alamat halaman utama Concur (wajib) |
 | `CONCUR_USERNAME` | Akun login (opsional) |
 | `CONCUR_PASSWORD` | Kata sandi (opsional; boleh dikosongkan dan diisi saat login) |
+| `SSO_LOGIN` | `true` = login di jendela Edge (Azure SSO), tanpa kata sandi di aplikasi |
 | `PORT` | Port aplikasi, default `3000` |
 | `BROWSER_CHANNEL` | `msedge` (default), `chrome`, atau `chromium` |
 | `SHOW_BROWSER` | `true` untuk menampilkan browser saat berjalan |
@@ -41,7 +42,7 @@ Jendela aplikasi harus tetap terbuka selama dipakai. Menutupnya akan menghentika
 
 Langkah di aplikasi:
 
-1. Klik **Login** (sekali, selesaikan login di jendela yang terbuka).
+1. Klik **Login** (sekali). Jika `SSO_LOGIN=true`, selesaikan Azure SSO di jendela Edge; jika tidak, isi kata sandi di dialog atau dari `.env`.
 2. Isi nama laporan, brand, jenis DGA, nama kegiatan, dan bulan kegiatan.
 3. Unduh template Excel, isi, unggah, lalu klik **Cek file**.
 4. Klik **Mulai isi Concur**. Gunakan opsi coba dulu untuk percobaan tanpa menyimpan.

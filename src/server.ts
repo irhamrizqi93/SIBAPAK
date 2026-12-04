@@ -26,6 +26,7 @@ app.get('/api/state', async () => ({
   hasSession: hasSession(),
   concurUrlSet: Boolean(config.concurUrl),
   passwordInEnv: Boolean(config.password),
+  ssoLogin: config.ssoLogin,
   supportingDocs: rules.supportingDocs,
   options: {
     activities: rules.activities.map((a) => ({ name: a.name, brand: a.brand })),
@@ -75,9 +76,9 @@ app.post<{ Body: { password?: string } }>('/api/login', async (req, reply) => {
   if (!config.concurUrl) return reply.code(400).send({ error: 'Alamat Concur belum diatur. Lihat bagian Konfigurasi di README.' });
   if (!config.username) return reply.code(400).send({ error: 'Email Bayer belum diatur. Isi CONCUR_USERNAME di file .env.' });
   const password = req.body?.password || config.password;
-  if (!password) return reply.code(400).send({ error: 'Kata sandi belum diisi.' });
+  if (!config.ssoLogin && !password) return reply.code(400).send({ error: 'Kata sandi belum diisi.' });
   if (isBusy()) return reply.code(409).send({ error: 'Masih ada proses yang berjalan.' });
-  startLogin(password);
+  startLogin(password || '');
   return { started: true };
 });
 

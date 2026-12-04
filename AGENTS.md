@@ -10,7 +10,7 @@ Aplikasi lokal: isi laporan Kegiatan di SAP Concur dari file Excel, berhenti di 
 | `src/run.ts` | Job per proses (login, run). Event ke UI lewat SSE |
 | `src/validate.ts` | Aturan nama laporan, prefix Business Purpose, validasi baris Excel |
 | `src/excel.ts` | Baca Excel dan buat template |
-| `src/config.ts` | Membaca `.env` dan path folder `.data/` |
+| `src/config.ts` | Membaca `.env` dan path folder `.data/` (`SSO_LOGIN=true` = Edge tampil, tanpa password di app) |
 | `src/cli.ts` | `npm run login` dan `npm run explore` |
 | `src/concur/session.ts` | Login (password + 2FA, headless) dan buka sesi dengan profil Edge di `.data/edge-profile` |
 | `src/concur/flow.ts` | Alur Concur: buat laporan, Add Expense, isi form. `click()` menolak elemen Submit |
@@ -43,7 +43,7 @@ Aplikasi lokal: isi laporan Kegiatan di SAP Concur dari file Excel, berhenti di 
 ## Aturan yang harus dijaga
 
 1. **Jangan pernah mengklik Submit.** Semua klik lewat `click()` di `flow.ts`. Jangan tambah klik langsung ke `locator.click()`.
-2. **Kredensial hanya di `.env`** (`CONCUR_USERNAME`, `CONCUR_PASSWORD`, gitignored). Jangan tulis password ke log, pesan UI, atau file lain. Password dari UI hanya di memori.
+2. **Kredensial hanya di `.env`** (`CONCUR_USERNAME`, `CONCUR_PASSWORD`, `SSO_LOGIN`, gitignored). Jangan tulis password ke log, pesan UI, atau file lain. Password dari UI hanya di memori. Mode SSO tidak memakai password di app.
 3. **Sesi di `.data/`** (gitignored): profil Edge dan `auth.json`. Cookie sesi Concur dipulihkan dari `auth.json` saat dibuka.
 4. **Pesan ke user dalam Bahasa Indonesia yang sederhana.** Pengguna bukan developer.
 5. **README** mengikuti standar Bayer: singkat, tanpa diskusi atau detail implementasi. Diskusi pengembangan masuk ke `Document/session/`.

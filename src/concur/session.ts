@@ -29,7 +29,7 @@ export class LoginError extends Error {
 }
 
 export interface LoginIO {
-  /** Kata sandi Bayer. Hanya dipegang di memori selama login, tidak ditulis ke disk atau log. */
+  /** Kata sandi Bayer. Hanya dipegang di memori selama login, tidak ditulis ke disk atau log. Kosong jika SSO_LOGIN. */
   password: string;
   /** Kabar untuk user. `mfa` = tindakan yang harus dilakukan user di HP. */
   say: (message: string, type?: 'info' | 'mfa') => void;
@@ -39,23 +39,47 @@ export interface LoginIO {
 
 const visible = (l: Locator): Promise<boolean> => l.isVisible().catch(() => false);
 
+async function saveAuth(context: BrowserContext): Promise<void> {
+  fs.mkdirSync(path.dirname(config.authFile), { recursive: true });
+  await context.storageState({ path: config.authFile });
+}
+
 /**
- * Login ke Concur lewat Azure SSO dengan kata sandi + 2FA, tanpa jendela (headless).
- * Setiap putaran mengenali halaman yang sedang tampil lalu mengisinya, sampai home Concur muncul.
- * Memakai profil Edge khusus di .data/ (gitignored), tanpa menyimpan password.
+ * Login ke Concur. Default: kata sandi + 2FA headless.
+ * Jika SSO_LOGIN=true: Edge tampil, user menyelesaikan SSO/2FA sendiri.
+ * Memakai profil Edge di .data/ (gitignored), tanpa menyimpan password.
  */
 export async function login(io: LoginIO): Promise<void> {
   const url = requireConcurUrl();
   if (!config.username) throw new LoginError('Isi CONCUR_USERNAME (email Bayer Anda) di file .env, lalu coba lagi.');
-  if (!io.password) throw new LoginError('Kata sandi belum diisi.');
+  if (!config.ssoLogin && !io.password) throw new LoginError('Kata sandi belum diisi.');
 
   const context = await chromium.launchPersistentContext(config.profileDir, {
-    ...launchOptions(!config.showBrowser),
+    ...launchOptions(config.ssoLogin ? false : !config.showBrowser),
     viewport: { width: 1280, height: 900 },
   });
   try {
     const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(url, { waitUntil: 'domcontentloaded' });
+
+    if (config.ssoLogin) {
+      io.say('Selesaikan login Azure SSO di jendela Edge yang terbuka...');
+      const deadline = Date.now() + LOGIN_TIMEOUT_MS;
+      let concurStepAt = 0;
+      while (Date.now() < deadline) {
+        if (await visible(S.homeExpenseReports(page))) {
+          await saveAuth(context);
+          return;
+        }
+        if (Date.now() - concurStepAt > 2_000) {
+          concurStepAt = Date.now();
+          await concurStep(page).catch(() => {});
+        }
+        await page.waitForTimeout(700);
+      }
+      const shot = await saveFailShot(page, 'login-timeout');
+      throw new LoginError(`Login SSO belum selesai dalam 5 menit. Foto layar terakhir: ${shot}`);
+    }
 
     const deadline = Date.now() + LOGIN_TIMEOUT_MS;
     let passwordSentAt = 0;
@@ -68,8 +92,7 @@ export async function login(io: LoginIO): Promise<void> {
     while (Date.now() < deadline) {
       try {
         if (await visible(S.homeExpenseReports(page))) {
-          fs.mkdirSync(path.dirname(config.authFile), { recursive: true });
-          await context.storageState({ path: config.authFile });
+          await saveAuth(context);
           return;
         }
 

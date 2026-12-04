@@ -66,7 +66,12 @@ export function submitCode(code: string): boolean {
 
 export function startLogin(password: string): void {
   begin('login');
-  emit('info', 'Masuk ke Concur di latar belakang (tanpa jendela)...');
+  emit(
+    'info',
+    config.ssoLogin
+      ? 'Membuka Edge untuk login Azure SSO...'
+      : 'Masuk ke Concur di latar belakang (tanpa jendela)...',
+  );
   login({
     password,
     say: (message, type = 'info') => emit(type, message),

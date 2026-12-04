@@ -62,7 +62,14 @@ async function findExistingReport(page: Page, reportName: string): Promise<Locat
   return null;
 }
 
+/** Banner cookie Concur ("Understood") bersifat modal dan menghalangi klik Create. */
+async function dismissCookieBanner(page: Page): Promise<void> {
+  await S.cookieAccept(page).click({ timeout: 1_500 }).catch(() => {});
+}
+
 export async function createReport(page: Page, reportName: string): Promise<void> {
+  await dismissCookieBanner(page);
+
   // Di Concur, tombol buat laporan ada di halaman /nui/expense (bukan di home).
   const at = new URL(page.url());
   if (at.hostname.endsWith('concursolutions.com') && !at.pathname.startsWith('/nui/expense')) {
